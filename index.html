@@ -5,22 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>旅行手帳</title>
 <meta name="robots" content="noindex, nofollow, noarchive">
-<meta name="claude:search" content="需要登入的家族旅行手帳網站外殼，行程資料登入後才從 Google 取得。">
+<meta name="claude:search" content="需要通行碼的家族旅行手帳網站外殼，輸入通行碼後才從 Google 取得行程資料。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script>
 /* =====================================================================
-   網站設定（這個檔案是公開的，只放網址和登入用的編號，不放任何行程資料）
-   - 行程資料在 GAS 專案的 TripData.gs；名單在試算表的「成員」分頁
+   網站設定（這個檔案是公開的，只放 GAS 網址，不放任何行程資料和通行碼）
+   - 行程資料在 GAS 專案的 TripData.gs；通行碼在試算表的「成員」分頁
    - gasUrl：GAS 網頁應用程式網址
-   - clientId：Google Cloud 的「OAuth 用戶端 ID」（.apps.googleusercontent.com 結尾）
    ===================================================================== */
 const CONFIG = {
-  version: 'v2.0',
+  version: 'v2.1',
   gasUrl: '',       // ← 貼 GAS 網頁應用程式網址
-  clientId: '',     // ← 貼 OAuth 用戶端 ID
   changelog: [
+    ['v2.1', '2026/12/12', '改成每人一組 8 位數字通行碼：不用 Google 帳號，輸入通行碼就能看；猜錯太多次會暫停；通行碼換掉，舊的手機會自動登出'],
     ['v2.0', '2026/12/12', '改成 Google 登入：只有名單上的帳號拿得到行程資料，網頁本身不放任何資料；登入自動認出是誰；可登出並清除手機資料'],
     ['v1.2', '2026/12/12', '新增「我是誰」選人：機票卡顯示自己的座位、託運和手提行李；記花費自動寫上選的人'],
     ['v1.1', '2026/12/12', '第 4 晚住宿更新；Day 4 入住時間調整；新增取消期限提醒'],
@@ -103,7 +102,12 @@ nav.main button[aria-pressed=true]{background:var(--navy);color:#fff}
 .stub .bags b{color:var(--navy)}
 .stub .pick{font-size:15px;color:var(--muted);max-width:7.5em}
 .gate{margin:20px 0}
-.gate .gbtn{min-height:48px;margin:14px 0 6px}
+.gate form{margin:14px 0 6px}
+.gate label{display:block;font-weight:700;margin-bottom:6px}
+.gate .crow{display:flex;flex-wrap:wrap;gap:10px}
+.gate input{flex:1 1 12em;min-height:52px;font:inherit;font-size:1.3rem;letter-spacing:.2em;padding:8px 14px;border:2px solid var(--navy);border-radius:12px;background:#fff;color:var(--ink)}
+.gate input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.gate button[type=submit]{min-height:52px;padding:8px 22px;font-size:1.1rem}
 .gmsg{font-weight:700;min-height:1.5em}
 .gmsg.err{color:var(--redt)}
 .preview-bar{background:var(--yellow);color:#1D2A3A;font-weight:700;text-align:center;padding:8px 12px;border-radius:12px;margin:12px 0}
@@ -324,11 +328,17 @@ section[hidden]{display:none}
   </header>
 
   <section class="card gate" id="gate" aria-labelledby="h-gate" hidden>
-    <h2 id="h-gate" style="margin-top:0">請先登入</h2>
-    <p>這是家族旅行的私人網站，只有名單上的 Google 帳號可以看到行程。</p>
-    <div class="gbtn" id="gsiBtn"></div>
+    <h2 id="h-gate" style="margin-top:0">請輸入通行碼</h2>
+    <p>這是家族旅行的私人網站，每個人有自己的通行碼，輸入一次，這支手機就會記住。</p>
+    <form id="codeForm" novalidate>
+      <label for="codeIn">通行碼（8 位數字）</label>
+      <div class="crow">
+        <input id="codeIn" name="code" type="text" inputmode="numeric" pattern="[0-9 ]*" autocomplete="off" spellcheck="false" maxlength="12" aria-describedby="gateMsg codeHelp" required>
+        <button type="submit" class="btn pri" id="codeBtn">進入</button>
+      </div>
+    </form>
     <p class="gmsg" id="gateMsg" role="status" aria-live="polite"></p>
-    <p class="small muted">不在名單上的帳號，請聯絡行程負責人加入。</p>
+    <p class="small muted" id="codeHelp">沒有通行碼或忘記了，請找行程負責人。</p>
   </section>
 
   <nav class="main" id="mainnav" aria-label="主選單" hidden>
@@ -362,7 +372,6 @@ section[hidden]{display:none}
         <h3>共用設定</h3>
         <p class="small" id="meLine" style="margin:4px 0 6px"></p>
         <p class="small muted" style="margin:0 0 10px">勾選完成、行前清單、花費會跟大家同步，記花費會寫上你的名字。</p>
-        <div id="reauth" hidden><p class="small" style="margin:0 0 6px">登入過期了，重新登入後會自動同步：</p><div id="reauthBtn"></div></div>
         <div class="row" style="margin-top:10px;justify-content:space-between">
           <span class="status" role="status"><span class="dot" id="syncDot"></span><span id="syncTxt"></span></span>
           <button type="button" class="btn" id="syncNow"><svg class="ico" aria-hidden="true"><use href="#i-sync"/></svg>立即同步</button>
@@ -480,7 +489,7 @@ section[hidden]{display:none}
 <div class="toast" id="toast" role="status" hidden><span id="toastTxt"></span><button type="button" class="btn" id="toastBtn">復原</button></div>
 
 <script>
-function bootApp(TRIP, ME, EMAIL, DATA){
+function bootApp(TRIP, ME, DATA){
 const T = TRIP;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -503,13 +512,12 @@ mergeData(DATA);
 const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch(e) {} };
 const get = (k, d) => { const r = S.store[k]; return r ? r.v : d; };
 const put = (k, v) => { const r = { v, t: Date.now(), by: S.me || '' }; S.store[k] = r; S.pending[k] = r; save(); schedule(); };
-let syncTimer, busy = false, lastOk = DATA ? Date.now() : 0, syncErr = '', needLogin = false;
+let syncTimer, busy = false, lastOk = DATA ? Date.now() : 0, syncErr = '';
 const schedule = () => { clearTimeout(syncTimer); syncTimer = setTimeout(sync, 800); setStatus(); };
 
 function setStatus(){
   const n = Object.keys(S.pending).length, dot = $('#syncDot'), txt = $('#syncTxt');
   if (PREVIEW) { dot.className='dot warn'; txt.textContent='預覽模式，不會同步'; return; }
-  if (needLogin) { dot.className='dot warn'; txt.textContent = '登入過期，' + (n ? `${n} 筆先存在手機` : '重新登入後會同步'); return; }
   if (busy) { dot.className='dot'; txt.textContent='同步中…'; return; }
   if (syncErr) { dot.className='dot err'; txt.textContent = syncErr + (n ? `（${n} 筆待同步）` : ''); return; }
   if (!navigator.onLine) { dot.className='dot warn'; txt.textContent = `離線中，${n} 筆先存在手機`; return; }
@@ -518,17 +526,17 @@ function setStatus(){
 }
 async function sync(){
   if (PREVIEW || busy || !navigator.onLine) { setStatus(); return; }
-  const tk = AUTH.token();
-  if (!tk) { needLogin = true; setStatus(); AUTH.relogin(); return; }
+  const code = AUTH.code();
+  if (!code) { AUTH.kick(); return; }
   busy = true; setStatus();
   const sent = Object.assign({}, S.pending);
   const ops = Object.entries(sent).map(([k, r]) => ({ k, v: r.v, t: r.t, by: r.by }));
   try {
-    const res = await fetch(CONFIG.gasUrl, { method:'POST', body: JSON.stringify({ action:'sync', token:tk, ops }) });
+    const res = await fetch(CONFIG.gasUrl, { method:'POST', body: JSON.stringify({ action:'sync', code, ops }) });
     const j = await res.json();
     if (!j.ok) {
-      if (j.error === 'auth') { busy = false; needLogin = true; setStatus(); AUTH.relogin(); return; }
-      if (j.error === 'not_member') { AUTH.kick(); return; }
+      if (j.error === 'auth') { AUTH.kick(); return; }
+      if (j.error === 'locked') { busy = false; syncErr = '有人一直輸錯通行碼，同步暫停 30 分鐘，資料先存在手機'; setStatus(); return; }
       throw new Error(j.error || 'fail');
     }
     mergeData(j.data);
@@ -539,7 +547,7 @@ async function sync(){
 }
 
 window.APP = {
-  afterLogin(data){ needLogin = false; $('#reauth').hidden = true; mergeData(data); save(); lastOk = Date.now(); refresh(); sync(); }
+  afterLogin(data){ mergeData(data); save(); lastOk = Date.now(); refresh(); sync(); }
 };
 
 /* ---------- 時間 ---------- */
@@ -601,7 +609,7 @@ $('#passes').innerHTML = T.flights.map(f => `
     <div class="stub">${stubHTML(f)}</div>
   </article>`).join('');
 }
-$('#meLine').innerHTML = `登入身分：<b>${esc(ME.name)}</b>${EMAIL ? `（${esc(EMAIL)}）` : ''}${ME.sample ? ' ' + SAMPLE : ''}`;
+$('#meLine').innerHTML = `目前身分：<b>${esc(ME.name)}</b>${ME.sample ? ' ' + SAMPLE : ''}`;
 renderPasses();
 
 $('#dayList').innerHTML = T.days.map((d, i) => `
@@ -882,87 +890,98 @@ window.addEventListener('offline', setStatus);
 }
 </script>
 <script>
-/* ---------- 版本紀錄（不用登入也看得到） ---------- */
+/* ---------- 版本紀錄（不用通行碼也看得到） ---------- */
 (function(){
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   document.getElementById('logSum').textContent = `版本紀錄（目前 ${CONFIG.version}）`;
   document.getElementById('logBody').innerHTML = CONFIG.changelog.map(([v, d, c]) => `<tr><td data-l="版本">${esc(v)}</td><td data-l="日期">${esc(d)}</td><td data-l="內容">${esc(c)}</td></tr>`).join('');
 })();
 
-/* ---------- 登入與取資料 ---------- */
+/* ---------- 通行碼與取資料 ---------- */
 (function(){
   const LT = 'jeju2027-v2-trip';
   const $ = s => document.querySelector(s);
-  let token = null, tokenExp = 0, booted = false, gsiOK = false, reloginAsked = 0;
+  let booted = false;
   let cache = null;
   try { cache = JSON.parse(localStorage.getItem(LT) || 'null'); } catch(e) {}
+  const norm = c => String(c || '').replace(/[\s\-]/g, '');
 
   const gateMsg = (t, err) => { const m = $('#gateMsg'); m.textContent = t; m.className = 'gmsg' + (err ? ' err' : ''); };
   const showGate = () => { $('#gate').hidden = false; $('#mainnav').hidden = true; $('#content').hidden = true; };
   const hideGate = () => { $('#gate').hidden = true; $('#mainnav').hidden = false; $('#content').hidden = false; };
   const wipe = () => { ['jeju2027-v2', LT, 'jeju2027-v1'].forEach(k => { try { localStorage.removeItem(k); } catch(e) {} }); };
-  const jwt = t => { try { const b = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(b)))); } catch(e) { return {}; } };
-  const renderBtn = sel => { const el = $(sel); if (!el || !gsiOK) return; el.innerHTML = ''; google.accounts.id.renderButton(el, { theme:'outline', size:'large', text:'signin_with', shape:'pill', locale:'zh-TW', width:280 }); };
 
   window.AUTH = {
-    token(){ return token && Date.now() < tokenExp - 60e3 ? token : null; },
-    relogin(){
-      $('#reauth').hidden = false; renderBtn('#reauthBtn');
-      if (gsiOK && Date.now() - reloginAsked > 5 * 60e3) { reloginAsked = Date.now(); try { google.accounts.id.prompt(); } catch(e) {} }
-    },
-    kick(){ wipe(); location.replace(location.pathname + '?out=not_member'); },
-    logout(){ try { google.accounts.id.disableAutoSelect(); } catch(e) {} wipe(); location.replace(location.pathname + '?out=1'); }
+    code(){ return cache && cache.code || ''; },
+    kick(){ wipe(); location.replace(location.pathname + '?out=bad_code'); },
+    logout(){ wipe(); location.replace(location.pathname + '?out=1'); }
   };
   $('#logoutBtn').addEventListener('click', () => AUTH.logout());
 
-  function start(c, data){ booted = true; hideGate(); bootApp(c.trip, c.me, c.email || '', data || null); }
+  function start(c, data){ booted = true; hideGate(); bootApp(c.trip, c.me, data || null); }
 
-  async function onCredential(r){
-    token = r && r.credential; const p = jwt(token || ''); tokenExp = (p.exp || 0) * 1000;
-    if (!booted) gateMsg('登入成功，正在取得行程資料…');
+  /* 用通行碼向 GAS 取行程；第一次從輸入框，之後用手機記住的碼在背景更新 */
+  async function load(code){
+    const res = await fetch(CONFIG.gasUrl, { method:'POST', body: JSON.stringify({ action:'load', code }) });
+    return res.json();
+  }
+
+  async function enter(code){
+    const btn = $('#codeBtn');
+    btn.disabled = true; gateMsg('正在確認通行碼…');
     try {
-      const res = await fetch(CONFIG.gasUrl, { method:'POST', body: JSON.stringify({ action:'load', token }) });
-      const j = await res.json();
+      const j = await load(code);
       if (!j.ok) {
-        token = null;
-        if (j.error === 'not_member') { wipe(); if (booted) { AUTH.kick(); return; } gateMsg(`這個 Google 帳號（${p.email || ''}）不在名單上，看不到行程。`, true); return; }
-        if (!booted) gateMsg('登入驗證沒有通過，請再登入一次。', true); else AUTH.relogin();
-        return;
+        gateMsg(j.error === 'locked' ? '輸錯太多次，暫停 30 分鐘，請稍後再試。' : '通行碼不對，請再確認一次。', true);
+        btn.disabled = false; $('#codeIn').focus(); $('#codeIn').select(); return;
       }
-      const fresh = { trip:j.trip, me:j.me, email:p.email || '', at:Date.now() };
-      const changed = !cache || JSON.stringify(cache.trip) !== JSON.stringify(j.trip) || JSON.stringify(cache.me) !== JSON.stringify(j.me);
-      try { localStorage.setItem(LT, JSON.stringify(fresh)); } catch(e) {}
-      cache = fresh;
-      if (!booted) { start(fresh, j.data); return; }
-      if (changed) { location.reload(); return; }   // 行程資料有更新，重新載入畫面
-      if (window.APP) APP.afterLogin(j.data);
+      cache = { trip:j.trip, me:j.me, code, at:Date.now() };
+      try { localStorage.setItem(LT, JSON.stringify(cache)); } catch(e) {}
+      $('#codeIn').value = '';
+      start(cache, j.data);
+      $('#content').focus();
     } catch(e) {
-      if (!booted) gateMsg('連不上資料，請確認網路後再登入一次。', true);
+      gateMsg('連不上資料，請確認網路後再試一次。', true);
+      btn.disabled = false;
     }
   }
 
-  window.gsiReady = function(){
-    if (!CONFIG.clientId || !window.google || !google.accounts) return;
-    google.accounts.id.initialize({ client_id:CONFIG.clientId, callback:onCredential, auto_select:true, cancel_on_tap_outside:false, itp_support:true, use_fedcm_for_prompt:true });
-    gsiOK = true;
-    renderBtn('#gsiBtn');
-    if (navigator.onLine) { reloginAsked = Date.now(); try { google.accounts.id.prompt(); } catch(e) {} }
-  };
+  async function refreshInBackground(){
+    if (!navigator.onLine) return;
+    try {
+      const j = await load(cache.code);
+      if (!j.ok) { if (j.error === 'auth') AUTH.kick(); return; }   // 通行碼被換掉了
+      const changed = JSON.stringify(cache.trip) !== JSON.stringify(j.trip) || JSON.stringify(cache.me) !== JSON.stringify(j.me);
+      cache = { trip:j.trip, me:j.me, code:cache.code, at:Date.now() };
+      try { localStorage.setItem(LT, JSON.stringify(cache)); } catch(e) {}
+      if (changed) { location.reload(); return; }   // 行程資料有更新，重新載入畫面
+      if (window.APP) APP.afterLogin(j.data);
+    } catch(e) {}
+  }
+
+  $('#codeForm').addEventListener('submit', ev => {
+    ev.preventDefault();
+    const code = norm($('#codeIn').value);
+    if (!/^\d{8}$/.test(code)) { gateMsg('通行碼是 8 位數字，請再確認一次。', true); $('#codeIn').focus(); return; }
+    enter(code);
+  });
 
   const out = new URLSearchParams(location.search).get('out');
   if (window.PREVIEW) {
     start(window.PREVIEW, null);
-    const bar = document.createElement('p'); bar.className = 'preview-bar'; bar.textContent = '預覽模式：資料直接放在這個預覽頁，正式網站要登入才看得到';
+    const bar = document.createElement('p'); bar.className = 'preview-bar'; bar.textContent = '預覽模式：資料直接放在這個預覽頁，正式網站要輸入通行碼才看得到';
     $('#mainnav').before(bar);
-  } else if (!CONFIG.gasUrl || !CONFIG.clientId) {
-    showGate(); gateMsg('網站還沒設定好：index.html 裡的 gasUrl 或 clientId 還是空的。', true);
-  } else if (cache && cache.trip && !out) {
-    start(cache, null);                     // 先用手機裡的資料，背景再登入更新
+  } else if (!CONFIG.gasUrl) {
+    showGate(); gateMsg('網站還沒設定好：index.html 裡的 gasUrl 還是空的。', true);
+    $('#codeBtn').disabled = true;
+  } else if (cache && cache.trip && cache.code && !out) {
+    start(cache, null);                     // 先用手機裡的資料，背景再更新
+    refreshInBackground();
   } else {
-    showGate(); gateMsg(out === 'not_member' ? '這個 Google 帳號不在名單上，資料已清除。' : out ? '已登出，這支手機的行程資料已清除。' : '');
+    if (cache && !cache.code) wipe();       // 舊版（Google 登入）留下的資料
+    showGate(); gateMsg(out === 'bad_code' ? '通行碼已經換過或停用，這支手機的資料已清除，請輸入新的通行碼。' : out ? '已登出，這支手機的行程資料已清除。' : '');
   }
 })();
 </script>
-<script src="https://accounts.google.com/gsi/client" async defer onload="gsiReady()"></script>
 </body>
 </html>
