@@ -16,9 +16,10 @@
    - gasUrl：GAS 網頁應用程式網址
    ===================================================================== */
 const CONFIG = {
-  version: 'v2.5',
+  version: 'v2.6',
   gasUrl: '',       // ← 貼 GAS 網頁應用程式網址
   changelog: [
+    ['v2.6', '2026/12/12', '新增分帳：每筆記誰付、誰分攤（平均、金額或比例），可設定誰的帳算給誰，「分帳結算」頁算出誰要轉給誰；拍收據的項目在手機顯示中文，試算表另記韓文'],
     ['v2.5', '2026/12/12', '每日花費可以拍收據自動填項目和金額（韓文會翻成中文，要先確認再記帳）；住宿速查顯示門鎖密碼；熟成到咸德店加上排隊方法'],
     ['v2.4', '2026/12/12', '修正行程卡時間和標題擠在一起的問題'],
     ['v2.3', '2026/12/12', '景點和住宿加上照片：景點用維基共享資源的照片，下方寫拍攝者和授權；住宿用 Booking.com 訂房頁照片；沒網路時照片會自動藏起來'],
@@ -74,7 +75,7 @@ header.hero{padding:16px 0 4px}
 
 /* 主選單 */
 nav.main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 6px}
-@media(min-width:640px){nav.main{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:640px){nav.main{grid-template-columns:repeat(5,minmax(0,1fr))}}
 nav.main button{min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1.5px solid var(--navy);border-radius:16px;background:#fff;color:var(--navy);font-weight:700;font-size:18px;cursor:pointer}
 nav.main button .ico{width:30px;height:30px}
 nav.main button[aria-pressed=true]{background:var(--navy);color:#fff}
@@ -195,7 +196,7 @@ nav.main button[aria-pressed=true]{background:var(--navy);color:#fff}
 .form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,9em) auto;gap:8px;align-items:end}
 @media(max-width:520px){.form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form .btn{grid-column:1/-1}}
 label.f{display:grid;gap:2px;font-size:16px;color:var(--muted)}
-input[type=text],input[type=number],input[type=search]{width:100%;min-height:48px;border:1.5px solid var(--navy);border-radius:12px;padding:8px 12px;background:#fff;font-size:18px}
+select,input[type=text],input[type=number],input[type=search]{width:100%;min-height:48px;border:1.5px solid var(--navy);border-radius:12px;padding:8px 12px;background:#fff;font-size:18px}
 .list{list-style:none;margin:10px 0 0;padding:0}
 .list li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #D5DEE8}
 .list li:first-child{border-top:0}
@@ -213,6 +214,19 @@ input[type=text],input[type=number],input[type=search]{width:100%;min-height:48p
 @media(min-width:760px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* 住宿 */
+.split{grid-column:1/-1;display:grid;gap:10px;margin:4px 0}
+.form > .btn{grid-column:1/-1}
+.chips{border:0;margin:0;padding:0;min-width:0}
+.chips legend{font-size:16px;color:var(--muted);padding:0;margin-bottom:4px}
+.chips div{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 12px;border:1.5px solid var(--navy);border-radius:999px;background:#fff;cursor:pointer;font-size:17px}
+.chips input{width:20px;height:20px;accent-color:var(--navy)}
+.chips label:has(input:checked){background:#E8EEF6;font-weight:700}
+#expMode{flex-wrap:wrap}
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(9em,1fr));gap:8px}
+.tr{font-size:1.1rem;font-weight:700;color:var(--navy)}
+.cover{display:grid;gap:8px}
+.cover label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:center;gap:8px;font-size:17px}
 .ocr{margin:10px 0 4px;padding:12px;border:1.5px dashed #9AAABF;border-radius:14px;background:#F6F8FB}
 .ocr .btn{width:100%}
 .ocr details{margin-top:8px}
@@ -277,6 +291,7 @@ section[hidden]{display:none}
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2Z" fill="currentColor"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12ZM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4Z" fill="currentColor"/></symbol>
   <symbol id="i-cam" viewBox="0 0 24 24"><path d="M9 4h6l1.5 2H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3.5L9 4Zm3 4.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Zm0 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Z" fill="currentColor"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm1 2v1.6c1.5.3 2.6 1.2 2.9 2.6l-1.9.5c-.2-.8-.9-1.3-2-1.3-1.2 0-1.8.5-1.8 1.1 0 .7.6 1 2.2 1.4 2.2.5 3.6 1.2 3.6 3.1 0 1.5-1.1 2.6-3 2.9V18h-2v-1.6c-1.8-.3-3-1.3-3.3-2.9l2-.4c.2 1 1 1.6 2.3 1.6 1.3 0 2-.5 2-1.2s-.6-1-2.3-1.4C9.6 11.6 8.3 10.9 8.3 9c0-1.4 1-2.5 2.7-2.9V4.5h2V6Z" fill="currentColor"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z" fill="currentColor"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6 1.4-1.4Z" fill="currentColor"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 4 4 12l1.4 1.4 5.6-5.6V20h2V7.8l5.6 5.6L20 12l-8-8Z" fill="currentColor"/></symbol>
@@ -361,6 +376,7 @@ section[hidden]{display:none}
     <button type="button" data-sec="days" aria-controls="days"><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg>每日行程</button>
     <button type="button" data-sec="checklist" aria-controls="checklist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>行前清單</button>
     <button type="button" data-sec="stay" aria-controls="stay"><svg class="ico" aria-hidden="true"><use href="#i-bed"/></svg>住宿速查</button>
+    <button type="button" data-sec="split" aria-controls="split"><svg class="ico" aria-hidden="true"><use href="#i-coin"/></svg>分帳結算</button>
   </nav>
 
   <main id="content" tabindex="-1" hidden>
@@ -431,6 +447,15 @@ section[hidden]{display:none}
         <form id="expForm" class="form" style="margin-top:10px" novalidate>
           <label class="f" for="expName">項目<input type="text" id="expName" maxlength="30" placeholder="例如：海膽蓋飯" required></label>
           <label class="f" for="expKrw">韓元<input type="number" id="expKrw" inputmode="numeric" min="0" step="100" placeholder="0" required></label>
+          <div class="split">
+            <label class="f" for="expPayer">誰付的<select id="expPayer"></select></label>
+            <fieldset class="chips"><legend>誰分攤</legend><div id="expAmong"></div></fieldset>
+            <div class="mode" role="group" aria-label="分法" id="expMode">
+              <button type="button" data-m="even" aria-pressed="true">平均</button><button type="button" data-m="amt" aria-pressed="false">輸入金額</button><button type="button" data-m="ratio" aria-pressed="false">輸入比例</button>
+            </div>
+            <div id="expParts" class="parts"></div>
+            <p class="small" id="expHint" aria-live="polite" style="margin:0"></p>
+          </div>
           <button class="btn pri" type="submit"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>記一筆</button>
         </form>
         <p class="small" id="expMsg" role="status" style="margin:6px 0 0;color:var(--redt)"></p>
@@ -449,6 +474,26 @@ section[hidden]{display:none}
         <div class="prog" role="progressbar" aria-labelledby="h-ck" id="ckBar" aria-valuemin="0" aria-valuemax="100"><i id="ckFill"></i></div>
       </div>
       <div class="grid2" id="ckGroups"></div>
+      <div class="back"><button type="button" class="btn pri js-top"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg>回主選單</button></div>
+    </section>
+
+    <!-- 分帳結算 -->
+    <section id="split" aria-labelledby="h-split" hidden>
+      <h2 id="h-split">分帳結算</h2>
+      <div class="card">
+        <h3>要怎麼轉帳</h3>
+        <ul class="list" id="trList"></ul>
+        <p class="small muted" id="trNote" style="margin:8px 0 0"></p>
+      </div>
+      <div class="card">
+        <h3>每個人付了多少</h3>
+        <table class="stack" style="margin-top:6px"><thead><tr><th scope="col">人</th><th scope="col">付了</th><th scope="col">該分攤</th></tr></thead><tbody id="balBody"></tbody></table>
+      </div>
+      <div class="card">
+        <h3>誰的帳算給誰</h3>
+        <p class="small muted" style="margin:4px 0 10px">例如奶奶的帳算給爸爸：結算時奶奶那份由爸爸付。有通行碼的人都能改，會同步給大家。</p>
+        <div class="cover" id="coverBox"></div>
+      </div>
       <div class="back"><button type="button" class="btn pri js-top"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg>回主選單</button></div>
     </section>
 
@@ -647,13 +692,14 @@ const deadlines = T.deadlines || [];
 $('#deadlines').innerHTML = deadlines.map(([iso, when, what]) => `<li class="${Date.now() > Date.parse(iso) ? 'past' : ''}"><span class="when">${esc(when)}</span><br>${esc(what)}</li>`).join('');
 
 /* ---------- 主選單切換 ---------- */
-const SECS = ['overview', 'days', 'checklist', 'stay'];
+const SECS = ['overview', 'days', 'checklist', 'stay', 'split'];
 function show(sec, focus){
   if (!SECS.includes(sec)) sec = 'overview';
   SECS.forEach(s => { $('#' + s).hidden = s !== sec; });
   document.querySelectorAll('#mainnav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.sec === sec));
   if (location.hash !== '#' + sec) history.replaceState(null, '', '#' + sec);
   if (sec === 'days') renderDay(true);
+  if (sec === 'split') renderSplit();
   if (focus) { const h = $('#' + sec + ' h2'); h.setAttribute('tabindex', '-1'); h.focus({ preventScroll:true }); }
 }
 document.querySelectorAll('#mainnav button').forEach(b => b.addEventListener('click', () => show(b.dataset.sec, true)));
@@ -774,19 +820,123 @@ const exps = () => Object.entries(S.store).filter(([k, r]) => k.startsWith('exp:
 function renderExp(){
   const list = exps().filter(e => e.day === curDay), sum = list.reduce((a, e) => a + (+e.krw || 0), 0);
   $('#expTitle').textContent = `Day ${curDay + 1} 花費`;
-  $('#expList').innerHTML = list.length ? list.map(e => `<li><span class="grow">${esc(e.name)}${e.by ? `<br><span class="small muted">${esc(e.by)} 記</span>` : ''}</span>
+  $('#expList').innerHTML = list.length ? list.map(e => `<li><span class="grow">${esc(e.name)}<br><span class="small muted">${esc(splitLine(e))}</span></span>
     <span class="amt">₩${fmt(e.krw)}<br><span class="small muted">約 NT$${fmt(e.krw / rate())}</span></span>
     <button type="button" class="iconbtn" data-delexp="${esc(e.key)}" aria-label="刪除 ${esc(e.name)}">${ico('trash')}</button></li>`).join('') : '<li class="muted">今天還沒有記帳</li>';
   $('#expTotal').innerHTML = `<span>今日合計</span><span>₩${fmt(sum)}・約 NT$${fmt(sum / rate())}</span>`;
   $('#rateNote').textContent = `匯率 1 新台幣 = ${rate()} 韓元，可在「住宿速查」最下面改。`;
 }
+/* ---------- 分帳 ---------- */
+const PIDS = () => T.people.map(p => p.id);
+const pname = id => { const p = T.people.find(x => x.id === id); return p ? p.name : '（不明）'; };
+function payerOf(e){ if (e.payer && PIDS().includes(e.payer)) return e.payer; const m = T.people.find(p => p.name === e.by); return m ? m.id : ''; }
+function splitShares(e){
+  const ids = PIDS(), krw = Math.round(+e.krw || 0), out = {};
+  let among = (Array.isArray(e.among) ? e.among : []).filter(p => ids.includes(p));
+  if (!among.length) among = ids.slice();
+  if (e.mode === 'amt' && e.parts) { among.forEach(p => { out[p] = Math.round(+e.parts[p] || 0); }); return out; }
+  let w = among.map(p => e.mode === 'ratio' && e.parts ? Math.max(0, +e.parts[p] || 0) : 1);
+  let tw = w.reduce((a, b) => a + b, 0); if (!(tw > 0)) { w = among.map(() => 1); tw = among.length; }
+  const raw = w.map(x => krw * x / tw), fl = raw.map(Math.floor);
+  const rem = krw - fl.reduce((a, b) => a + b, 0);
+  const ord = raw.map((r, i) => [r - fl[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (let k = 0; k < rem; k++) fl[ord[k % ord.length][1]]++;
+  among.forEach((p, i) => { out[p] = fl[i]; });
+  return out;
+}
+const coverMap = () => { const c = get('cover', {}); return c && typeof c === 'object' ? c : {}; };
+function effOf(p, cover){ const ids = PIDS(); let x = p, n = 0; while (cover[x] && cover[x] !== x && ids.includes(cover[x]) && n < 8) { x = cover[x]; n++; } return x; }
+function settle(){
+  const ids = PIDS(), cover = coverMap(), paid = {}, owe = {}, net = {};
+  ids.forEach(p => { paid[p] = 0; owe[p] = 0; });
+  let unknown = 0;
+  exps().forEach(e => { const krw = Math.round(+e.krw || 0), py = payerOf(e); if (py) paid[py] += krw; else unknown += krw;
+    const sh = splitShares(e); for (const p in sh) owe[p] += sh[p]; });
+  ids.forEach(p => { const q = effOf(p, cover); net[q] = (net[q] || 0) + paid[p] - owe[p]; });
+  const cr = [], db = [];
+  Object.entries(net).forEach(([p, v]) => { if (v > 0) cr.push([p, v]); else if (v < 0) db.push([p, -v]); });
+  cr.sort((a, b) => b[1] - a[1]); db.sort((a, b) => b[1] - a[1]);
+  const tr = []; let i = 0, j = 0;
+  while (i < db.length && j < cr.length) { const m = Math.min(db[i][1], cr[j][1]); if (m > 0) tr.push({ from:db[i][0], to:cr[j][0], krw:m });
+    db[i][1] -= m; cr[j][1] -= m; if (db[i][1] === 0) i++; if (cr[j][1] === 0) j++; }
+  return { paid, owe, net, tr, cover, unknown };
+}
+function splitLine(e){
+  const ids = PIDS(), among = (Array.isArray(e.among) ? e.among : []).filter(p => ids.includes(p)), n = among.length || ids.length;
+  const how = e.mode === 'amt' ? `${n} 人各自金額` : e.mode === 'ratio' ? `${n} 人依比例` : n === ids.length ? '大家平均' : `${n} 人平均`;
+  const py = payerOf(e);
+  return `${py ? pname(py) + ' 付' : '付款人不明'}・${how}` + (e.by && e.by !== pname(py) ? `・${e.by} 記` : '');
+}
+function renderSplit(){
+  const r = settle(), names = q => { const sub = PIDS().filter(p => p !== q && effOf(p, r.cover) === q).map(pname); return pname(q) + (sub.length ? `（含${sub.join('、')}）` : ''); };
+  $('#trList').innerHTML = r.tr.length ? r.tr.map(t => `<li><span class="grow tr">${esc(names(t.from))} 給 ${esc(names(t.to))}</span><span class="amt">₩${fmt(t.krw)}<br><span class="small muted">約 NT$${fmt(t.krw / rate())}</span></span></li>`).join('')
+    : `<li class="muted">${exps().length ? '帳已經平了，不用轉帳' : '還沒有記帳'}</li>`;
+  $('#trNote').textContent = `用韓元算，台幣依匯率 1:${rate()} 換算。` + (r.unknown ? `有 ₩${fmt(r.unknown)} 的花費找不到付款人，沒算進去。` : '');
+  $('#balBody').innerHTML = T.people.map(p => { const to = effOf(p.id, r.cover);
+    return `<tr><td data-l="人">${esc(p.name)}${to !== p.id ? `<br><span class="small muted">算給${esc(pname(to))}</span>` : ''}</td><td class="n" data-l="付了">₩${fmt(r.paid[p.id])}</td><td class="n" data-l="該分攤">₩${fmt(r.owe[p.id])}</td></tr>`; }).join('');
+  if (!$('#coverBox').contains(document.activeElement))
+    $('#coverBox').innerHTML = T.people.map(p => `<label for="cv-${esc(p.id)}"><span>${esc(p.name)} 的帳算給</span><select id="cv-${esc(p.id)}" data-cover="${esc(p.id)}"><option value="">自己</option>${T.people.filter(q => q.id !== p.id).map(q => `<option value="${esc(q.id)}"${r.cover[p.id] === q.id ? ' selected' : ''}>${esc(q.name)}</option>`).join('')}</select></label>`).join('');
+}
+$('#coverBox').addEventListener('change', e => {
+  const sel = e.target.closest('[data-cover]'); if (!sel) return;
+  const c = Object.assign({}, coverMap()), p = sel.dataset.cover, v = sel.value;
+  if (v && effOf(v, Object.assign({}, c, { [p]:'' })) === p) { toast(`${pname(v)} 的帳已經算給 ${pname(p)}，不能互相算給對方`); sel.value = c[p] || ''; return; }
+  if (v) c[p] = v; else delete c[p];
+  put('cover', c); renderSplit();
+});
+
+/* 記帳表單：誰付、誰分攤、分法 */
+let expMode = 'even', expKo = '';
+function initSplitForm(){
+  $('#expPayer').innerHTML = T.people.map(p => `<option value="${esc(p.id)}"${p.id === ME.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+  $('#expAmong').innerHTML = T.people.map(p => `<label><input type="checkbox" value="${esc(p.id)}" checked>${esc(p.name)}</label>`).join('');
+  setMode('even');
+}
+function amongSel(){ return [...document.querySelectorAll('#expAmong input:checked')].map(i => i.value); }
+function setMode(m){
+  expMode = m;
+  document.querySelectorAll('#expMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  const keep = {}; document.querySelectorAll('#expParts input').forEach(i => { keep[i.dataset.part] = i.value; });
+  $('#expParts').innerHTML = m === 'even' ? '' : amongSel().map(p => `<label class="f" for="pt-${esc(p)}">${esc(pname(p))}${m === 'amt' ? '（韓元）' : '（比例）'}<input type="number" id="pt-${esc(p)}" data-part="${esc(p)}" inputmode="numeric" min="0" step="${m === 'amt' ? 100 : 1}" placeholder="${m === 'ratio' ? '1' : '0'}" value="${esc(keep[p] || '')}"></label>`).join('');
+  hint();
+}
+function readParts(){ const o = {}; document.querySelectorAll('#expParts input').forEach(i => { o[i.dataset.part] = i.value === '' ? (expMode === 'ratio' ? 1 : 0) : +i.value; }); return o; }
+function hint(){
+  const krw = Math.round(+$('#expKrw').value || 0), among = amongSel(), h = $('#expHint');
+  h.style.color = '';
+  if (!among.length) { h.textContent = '請至少勾一個人分攤'; h.style.color = 'var(--redt)'; return; }
+  if (expMode === 'even') { h.textContent = krw > 0 ? `${among.length} 人平均，每人約 ₩${fmt(krw / among.length)}` : `${among.length} 人平均`; return; }
+  const parts = readParts();
+  if (expMode === 'amt') { const sum = Object.values(parts).reduce((a, b) => a + b, 0), d = krw - sum;
+    h.textContent = d === 0 ? `金額對了，合計 ₩${fmt(sum)}` : d > 0 ? `還差 ₩${fmt(d)}` : `多了 ₩${fmt(-d)}`;
+    if (d !== 0) h.style.color = 'var(--redt)'; return; }
+  const sh = splitShares({ krw, among, mode:'ratio', parts });
+  h.textContent = krw > 0 ? '依比例：' + among.map(p => `${pname(p)} ₩${fmt(sh[p] || 0)}`).join('、') : '填好韓元後會算出每人金額';
+}
+$('#expMode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) setMode(b.dataset.m); });
+$('#expAmong').addEventListener('change', () => setMode(expMode));
+$('#expParts').addEventListener('input', hint);
+$('#expKrw').addEventListener('input', hint);
+$('#expName').addEventListener('input', () => { expKo = ''; });
+initSplitForm();
+
 $('#expForm').addEventListener('submit', e => {
   e.preventDefault();
-  const name = $('#expName').value.trim(), krw = Math.round(+$('#expKrw').value);
-  if (!name || !(krw > 0)) { $('#expMsg').textContent = '請填項目和大於 0 的韓元金額'; (name ? $('#expKrw') : $('#expName')).focus(); return; }
+  const name = $('#expName').value.trim(), krw = Math.round(+$('#expKrw').value), among = amongSel();
+  const bad = (t, el) => { $('#expMsg').textContent = t; el.focus(); };
+  if (!name || !(krw > 0)) { bad('請填項目和大於 0 的韓元金額', name ? $('#expKrw') : $('#expName')); return; }
+  if (!among.length) { bad('請至少勾一個人分攤', $('#expAmong input')); return; }
+  const v = { day:curDay, name, krw, by:S.me || '', payer:$('#expPayer').value, among, mode:expMode };
+  if (expKo) v.ko = expKo;
+  if (expMode !== 'even') {
+    v.parts = readParts();
+    if (expMode === 'amt') { const sum = Object.values(v.parts).reduce((a, b) => a + b, 0);
+      if (sum !== krw) { bad(`各人金額加起來是 ₩${fmt(sum)}，要等於 ₩${fmt(krw)}`, $('#expParts input') || $('#expKrw')); return; } }
+    if (expMode === 'ratio' && !Object.values(v.parts).some(x => x > 0)) { bad('比例至少要有一個大於 0', $('#expParts input')); return; }
+  }
   $('#expMsg').textContent = '';
-  put('exp:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), { day:curDay, name, krw, by:S.me || '' });
-  $('#expName').value = ''; $('#expKrw').value = ''; $('#expName').focus();
+  put('exp:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), v);
+  $('#expName').value = ''; $('#expKrw').value = ''; expKo = ''; initSplitForm(); $('#expName').focus();
   renderExp(); renderTotals();
 });
 $('#expList').addEventListener('click', e => {
@@ -836,6 +986,7 @@ $('#expList').addEventListener('click', e => {
       if (!j.ok) { if (j.error === 'auth') { AUTH.kick(); return; } say(ERR[j.error] || '辨識失敗，請自己填。', true); return; }
       const name = String(j.storeZh || j.store || '').trim().slice(0, 30);
       if (name) $('#expName').value = name;
+      expKo = String(j.store || '').trim().slice(0, 40);
       if (j.total > 0) $('#expKrw').value = j.total;
       if (j.zh || j.text) { $('#rcptZh').textContent = j.zh || j.text; more.hidden = false; }
       const shop = name ? `「${name}」` : '店名';
@@ -961,7 +1112,7 @@ async function loadWx(){
 }
 
 /* ---------- 啟動 ---------- */
-function refresh(){ renderChecklist(); renderTotals(); if (!$('#days').hidden) renderDay(false); else renderExp(); countdown(); }
+function refresh(){ renderChecklist(); renderTotals(); if (!$('#days').hidden) renderDay(false); else renderExp(); if (!$('#split').hidden) renderSplit(); countdown(); }
 show(location.hash.slice(1) || 'overview');
 refresh(); setStatus(); countdown();
 setInterval(countdown, 30000);
