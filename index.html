@@ -16,9 +16,10 @@
    - gasUrl：GAS 網頁應用程式網址
    ===================================================================== */
 const CONFIG = {
-  version: 'v2.6',
+  version: 'v2.7',
   gasUrl: '',       // ← 貼 GAS 網頁應用程式網址
   changelog: [
+    ['v2.7', '2026/12/12', '租車卡加上門市地址、電話、營業時間和地圖按鈕；Day 1 取車、Day 5 還車寫上接駁車怎麼搭'],
     ['v2.6', '2026/12/12', '新增分帳：每筆記誰付、誰分攤（平均、金額或比例），可設定誰的帳算給誰，「分帳結算」頁算出誰要轉給誰；拍收據的項目在手機顯示中文，試算表另記韓文'],
     ['v2.5', '2026/12/12', '每日花費可以拍收據自動填項目和金額（韓文會翻成中文，要先確認再記帳）；住宿速查顯示門鎖密碼；熟成到咸德店加上排隊方法'],
     ['v2.4', '2026/12/12', '修正行程卡時間和標題擠在一起的問題'],
@@ -1069,7 +1070,8 @@ $('#hotelCards').innerHTML = Object.values(T.hotels).map(h => `
 const R = T.rental;
 $('#rentalCard').innerHTML = `<h3>${esc(R.title)}</h3><p style="margin:4px 0 0">${esc(R.car)}</p>
   <div class="hotel"><dl><dt>訂單編號</dt><dd>${esc(R.order)}</dd><dt>取車</dt><dd>${esc(R.pick)}</dd><dt>還車</dt><dd>${esc(R.ret)}</dd>
-  ${R.rows.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`;
+  ${R.addr ? `<dt>門市地址</dt><dd>${esc(R.addr)}</dd>` : ''}${R.tel ? `<dt>門市電話</dt><dd><a class="tel" href="tel:${esc('+82' + R.tel.replace(/[^\d]/g, '').replace(/^0/, ''))}">${esc(R.tel)}</a></dd>` : ''}${R.hours ? `<dt>營業時間</dt><dd>${esc(R.hours)}</dd>` : ''}
+  ${R.rows.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>${R.q ? `<div class="row" style="margin-top:12px">${mapBtns(R.q, '安全租車門市')}</div>` : ''}`;
 $('#souvList').innerHTML = T.souvenirs.map(s => `<li style="flex-wrap:wrap"><span class="grow"><b>${esc(s.area)}・${esc(s.where)}</b><br>${esc(s.goods)}</span>
   <a class="btn" href="${nmap(s.q)}" target="_blank" rel="noopener" aria-label="在 Naver Map 開啟${esc(s.where)}">${ico('pin')}Naver Map</a></li>`).join('');
 $('#qReserve').innerHTML = esc(T.quick.reserve.text) + (T.quick.reserve.sample ? ' ' + SAMPLE : '');
