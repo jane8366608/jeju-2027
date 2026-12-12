@@ -16,9 +16,10 @@
    - gasUrl：GAS 網頁應用程式網址
    ===================================================================== */
 const CONFIG = {
-  version: 'v2.1',
+  version: 'v2.2',
   gasUrl: '',       // ← 貼 GAS 網頁應用程式網址
   changelog: [
+    ['v2.2', '2026/12/12', '航班卡的出發、抵達機場改成一行顯示'],
     ['v2.1', '2026/12/12', '改成每人一組 8 位數字通行碼：不用 Google 帳號，輸入通行碼就能看；猜錯太多次會暫停；通行碼換掉，舊的手機會自動登出'],
     ['v2.0', '2026/12/12', '改成 Google 登入：只有名單上的帳號拿得到行程資料，網頁本身不放任何資料；登入自動認出是誰；可登出並清除手機資料'],
     ['v1.2', '2026/12/12', '新增「我是誰」選人：機票卡顯示自己的座位、託運和手提行李；記花費自動寫上選的人'],
@@ -94,7 +95,7 @@ nav.main button[aria-pressed=true]{background:var(--navy);color:#fff}
 .route .r{text-align:right}
 .route .mid{text-align:center;color:var(--muted);font-size:15px}
 .route .mid .ico{width:28px;height:28px;color:var(--red)}
-.pass dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;margin:6px 0 0;font-size:16px}
+.pass dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:6px 0 0;font-size:16px}
 .pass dt{color:var(--muted)}
 .pass dd{margin:0 0 4px;font-weight:700}
 .stub .seat{font-size:1.4rem;font-weight:900;color:var(--navy)}
