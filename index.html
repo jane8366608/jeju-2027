@@ -16,9 +16,10 @@
    - gasUrl：GAS 網頁應用程式網址
    ===================================================================== */
 const CONFIG = {
-  version: 'v2.2',
+  version: 'v2.3',
   gasUrl: '',       // ← 貼 GAS 網頁應用程式網址
   changelog: [
+    ['v2.3', '2026/12/12', '景點和住宿加上照片：景點用維基共享資源的照片，下方寫拍攝者和授權；住宿用 Booking.com 訂房頁照片；沒網路時照片會自動藏起來'],
     ['v2.2', '2026/12/12', '航班卡的出發、抵達機場改成一行顯示'],
     ['v2.1', '2026/12/12', '改成每人一組 8 位數字通行碼：不用 Google 帳號，輸入通行碼就能看；猜錯太多次會暫停；通行碼換掉，舊的手機會自動登出'],
     ['v2.0', '2026/12/12', '改成 Google 登入：只有名單上的帳號拿得到行程資料，網頁本身不放任何資料；登入自動認出是誰；可登出並清除手機資料'],
@@ -210,6 +211,10 @@ input[type=text],input[type=number],input[type=search]{width:100%;min-height:48p
 @media(min-width:760px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* 住宿 */
+.photo{margin:0 0 10px}
+.photo img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#E5EAF0}
+.photo figcaption{font-size:15px;color:var(--muted);padding:4px 2px 0}
+.photo figcaption a{color:inherit}
 .hotel dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:10px 0 0;font-size:17px}
 .hotel dt{color:var(--muted);white-space:nowrap}
 .hotel dd{margin:0}
@@ -499,6 +504,10 @@ const md = x => x.slice(5).split('-').map(Number).join('/');
 const fmt = n => Math.round(n).toLocaleString('zh-TW');
 const gmap = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
 const nmap = q => 'https://map.naver.com/p/search/' + encodeURIComponent(q);
+const PHOTO_HOSTS = ['commons.wikimedia.org', 'upload.wikimedia.org', 'q-xx.bstatic.com', 'cf.bstatic.com'];
+const okUrl = u => { try { const x = new URL(u); return x.protocol === 'https:' && PHOTO_HOSTS.includes(x.hostname); } catch (e) { return false; } };
+const photoHtml = p => !p || !okUrl(p.src) ? '' : `<figure class="photo"><img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"><figcaption>照片：${p.page && okUrl(p.page) ? `<a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.by)}</a>` : esc(p.by)}</figcaption></figure>`;
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.closest('.photo')) t.closest('.photo').hidden = true; }, true);
 const mapBtns = (q, label) => `<a class="btn" href="${gmap(q)}" target="_blank" rel="noopener" aria-label="在 Google 地圖開啟${esc(label)}">${ico('pin')}Google 地圖</a><a class="btn" href="${nmap(q)}" target="_blank" rel="noopener" aria-label="在 Naver Map 開啟${esc(label)}">${ico('pin')}Naver Map</a>`;
 const SAMPLE = '<span class="badge b-sample">範例</span>';
 
@@ -688,6 +697,7 @@ function itemHtml(it, idx){
   if (it.hours) rows.push(['時間', esc(it.hours)]);
   if (it.hotel) { const h = T.hotels[it.hotel]; rows.push(['停車', esc(h.park)]); rows.push(['訂房', esc(h.conf)]); }
   return `<li style="--i:${idx}"><article class="it ${it.type}${done ? ' done' : ''}" aria-label="${esc(it.time)} ${esc(it.title)}">
+    ${photoHtml(it.photo)}
     <div class="ith"><div class="tm">${esc(it.time)}${it.end ? `<small>到 ${esc(it.end)}</small>` : ''}</div>
       <div><div class="kind">${TYPE[it.type]}</div><h3>${esc(it.title)} ${badges.join(' ')}</h3>${it.ko ? `<div class="ko" lang="ko">${esc(it.ko)}</div>` : ''}</div></div>
     ${rows.length ? `<dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>` : ''}
@@ -818,6 +828,7 @@ $('#ckGroups').addEventListener('submit', e => {
 /* ---------- 住宿速查 ---------- */
 $('#hotelCards').innerHTML = Object.values(T.hotels).map(h => `
   <article class="card hotel">
+    ${photoHtml(h.photo)}
     <div class="muted small">${esc(h.night)}・${esc(h.area)}</div>
     <h3>${esc(h.name)} ${h.sample ? SAMPLE : ''} ${h.pending ? `<span class="badge b-wait">${esc(h.pending)}</span>` : ''}</h3>
     <div class="ko2" lang="ko">${esc(h.ko)}</div>
