@@ -16,9 +16,10 @@
    - gasUrl：GAS 網頁應用程式網址
    ===================================================================== */
 const CONFIG = {
-  version: 'v2.8',
+  version: 'v2.9',
   gasUrl: '',       // ← 貼 GAS 網頁應用程式網址
   changelog: [
+    ['v2.9', '2026/12/12', '新增相簿：大家可以一次傳好幾張照片或影片，網站上就能看、能播；照片會先縮小並拿掉拍攝地點；只能刪自己傳的'],
     ['v2.8', '2026/12/12', '行前清單：原本的項目不能移除，自己新增的項目只有自己看得到移除鍵'],
     ['v2.7', '2026/12/12', '租車卡加上門市地址、電話、營業時間和地圖按鈕；Day 1 取車、Day 5 還車寫上接駁車怎麼搭'],
     ['v2.6', '2026/12/12', '新增分帳：每筆記誰付、誰分攤（平均、金額或比例），可設定誰的帳算給誰，「分帳結算」頁算出誰要轉給誰；拍收據的項目在手機顯示中文，試算表另記韓文'],
@@ -77,7 +78,8 @@ header.hero{padding:16px 0 4px}
 
 /* 主選單 */
 nav.main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 6px}
-@media(min-width:640px){nav.main{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:640px){nav.main{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:960px){nav.main{grid-template-columns:repeat(6,minmax(0,1fr))}}
 nav.main button{min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1.5px solid var(--navy);border-radius:16px;background:#fff;color:var(--navy);font-weight:700;font-size:18px;cursor:pointer}
 nav.main button .ico{width:30px;height:30px}
 nav.main button[aria-pressed=true]{background:var(--navy);color:#fff}
@@ -254,6 +256,18 @@ td.n{text-align:right;white-space:nowrap}
 .status{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--muted)}
 .dot{width:12px;height:12px;border-radius:50%;background:#9AA5B1;flex:none}
 .dot.ok{background:var(--green)}.dot.warn{background:var(--yellow)}.dot.err{background:var(--redt)}
+.galh{margin:20px 0 4px;font-size:18px}
+.gal{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.gal button{position:relative;display:block;width:100%;aspect-ratio:1/1;padding:0;border:0;border-radius:12px;overflow:hidden;background:#DCE6F0;cursor:pointer}
+.gal img{width:100%;height:100%;object-fit:cover;display:block}
+.gal .vid{position:absolute;left:6px;bottom:6px;background:rgba(20,36,60,.88);color:#fff;border-radius:999px;padding:2px 10px;font-size:15px;font-weight:700}
+.gal .who2{position:absolute;right:6px;top:6px;background:rgba(255,255,255,.92);color:var(--navy);border-radius:999px;padding:1px 8px;font-size:14px;font-weight:700}
+.gal .ph{display:flex;align-items:center;justify-content:center;height:100%;color:var(--navy);font-size:15px;text-align:center;padding:8px}
+dialog.viewer{width:min(960px,96vw);max-height:94vh;border:0;border-radius:16px;padding:12px;font-size:18px}
+dialog.viewer::backdrop{background:rgba(0,0,0,.78)}
+.viewer .stage{background:#000;border-radius:10px;display:flex;align-items:center;justify-content:center;min-height:200px}
+.viewer .stage img{max-width:100%;max-height:68vh;display:block}
+.viewer .stage iframe{width:100%;aspect-ratio:16/9;max-height:68vh;border:0}
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:14px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;z-index:40;max-width:calc(100% - 32px)}
 .toast[hidden]{display:none}
 .toast .btn{min-height:40px;background:var(--yellow);color:var(--navy);border-color:var(--yellow)}
@@ -379,6 +393,7 @@ section[hidden]{display:none}
     <button type="button" data-sec="checklist" aria-controls="checklist"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg>行前清單</button>
     <button type="button" data-sec="stay" aria-controls="stay"><svg class="ico" aria-hidden="true"><use href="#i-bed"/></svg>住宿速查</button>
     <button type="button" data-sec="split" aria-controls="split"><svg class="ico" aria-hidden="true"><use href="#i-coin"/></svg>分帳結算</button>
+    <button type="button" data-sec="album" aria-controls="album"><svg class="ico" aria-hidden="true"><use href="#i-cam"/></svg>相簿</button>
   </nav>
 
   <main id="content" tabindex="-1" hidden>
@@ -497,6 +512,33 @@ section[hidden]{display:none}
         <div class="cover" id="coverBox"></div>
       </div>
       <div class="back"><button type="button" class="btn pri js-top"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg>回主選單</button></div>
+    </section>
+
+    <!-- 相簿 -->
+    <section id="album" aria-labelledby="h-album" hidden>
+      <h2 id="h-album">相簿</h2>
+      <div class="card">
+        <p style="margin:0 0 6px">一次可以選好幾張照片或影片，大家都看得到。</p>
+        <p class="small muted" style="margin:0 0 12px">照片會先縮小再傳（長邊 2560 像素，也會拿掉拍攝地點），原檔留在你的手機。影片照原檔傳，一支最多 500MB，很耗流量，建議連 Wi-Fi 再傳。只能刪自己傳的。</p>
+        <input type="file" id="albIn" accept="image/*,video/*" multiple hidden>
+        <button type="button" class="btn pri" id="albBtn"><svg class="ico" aria-hidden="true"><use href="#i-cam"/></svg>選照片或影片上傳</button>
+        <div id="albProg" hidden><div class="prog" role="progressbar" id="albBar" aria-labelledby="albMsg" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="albFill" style="width:0"></i></div></div>
+        <p class="gmsg" id="albMsg" role="status" aria-live="polite"></p>
+        <p class="small muted" id="albCount" style="margin:4px 0 0"></p>
+      </div>
+      <div id="albList"></div>
+      <div class="back"><button type="button" class="btn pri js-top"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg>回主選單</button></div>
+      <dialog class="viewer" id="albView" aria-labelledby="albCap">
+        <div class="stage" id="albStage"></div>
+        <p id="albCap" style="margin:10px 0"></p>
+        <div class="row" style="flex-wrap:wrap;gap:8px">
+          <button type="button" class="btn" id="albPrev">上一個</button>
+          <button type="button" class="btn" id="albNext">下一個</button>
+          <a class="btn" id="albOpen" href="#" target="_blank" rel="noopener">在雲端硬碟開啟</a>
+          <button type="button" class="btn" id="albDel" hidden><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>刪除</button>
+          <button type="button" class="btn pri" id="albClose">關閉</button>
+        </div>
+      </dialog>
     </section>
 
     <!-- 住宿速查 -->
@@ -694,7 +736,7 @@ const deadlines = T.deadlines || [];
 $('#deadlines').innerHTML = deadlines.map(([iso, when, what]) => `<li class="${Date.now() > Date.parse(iso) ? 'past' : ''}"><span class="when">${esc(when)}</span><br>${esc(what)}</li>`).join('');
 
 /* ---------- 主選單切換 ---------- */
-const SECS = ['overview', 'days', 'checklist', 'stay', 'split'];
+const SECS = ['overview', 'days', 'checklist', 'stay', 'split', 'album'];
 function show(sec, focus){
   if (!SECS.includes(sec)) sec = 'overview';
   SECS.forEach(s => { $('#' + s).hidden = s !== sec; });
@@ -702,6 +744,7 @@ function show(sec, focus){
   if (location.hash !== '#' + sec) history.replaceState(null, '', '#' + sec);
   if (sec === 'days') renderDay(true);
   if (sec === 'split') renderSplit();
+  if (sec === 'album' && window.renderAlbum) renderAlbum();
   if (focus) { const h = $('#' + sec + ' h2'); h.setAttribute('tabindex', '-1'); h.focus({ preventScroll:true }); }
 }
 document.querySelectorAll('#mainnav button').forEach(b => b.addEventListener('click', () => show(b.dataset.sec, true)));
@@ -1049,6 +1092,173 @@ $('#ckGroups').addEventListener('submit', e => {
   inp.value = ''; inp.focus(); renderChecklist();
 });
 
+/* ---------- 相簿 ---------- */
+(function(){
+  const ERR = {
+    up_type:'這種檔案不能傳，只能傳照片或影片',
+    up_size:'檔案太大（照片 25MB、影片 500MB 以內）',
+    up_limit:'今天上傳的數量到上限了',
+    up_full:'雲端硬碟空間滿了，請找行程負責人',
+    up_expired:'上傳中斷太久，請重傳這個檔案',
+    up_bad:'傳送的資料有問題，請重傳',
+    up_fail:'雲端硬碟暫時沒回應，請稍後重傳',
+    pic_none:'這個已經被刪掉了',
+    pic_notmine:'只能刪自己傳的',
+    locked:'有人一直輸錯通行碼，暫停 30 分鐘',
+    bad_request:'網站後端還沒更新，請找行程負責人'
+  };
+  const EXT = { jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', gif:'image/gif', webp:'image/webp', heic:'image/heic', heif:'image/heif',
+    mp4:'video/mp4', mov:'video/quicktime', m4v:'video/x-m4v', webm:'video/webm', '3gp':'video/3gpp' };
+  const WDS = ['日', '一', '二', '三', '四', '五', '六'];
+  const okId = id => typeof id === 'string' && /^[\w-]{5,100}$/.test(id);
+  const thumb = (id, w) => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${w}`;
+  const kst = t => new Date(t + 9 * 3600e3);
+  const hm = t => { const d = kst(t); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+  const say = (t, err) => { const m = $('#albMsg'); m.textContent = t; m.classList.toggle('err', !!err); };
+  let list = [], idx = -1, busy = false, opener = null;
+
+  window.renderAlbum = function(){
+    list = Object.entries(S.store).filter(([k, r]) => k.startsWith('pic:') && r.v && okId(r.v.id) && !r.v.deleted)
+      .map(([k, r]) => Object.assign({ k }, r.v)).sort((a, b) => (b.at || 0) - (a.at || 0));
+    if (!list.length) { $('#albCount').textContent = ''; $('#albList').innerHTML = '<p class="muted">還沒有照片或影片，按上面的按鈕上傳第一個。</p>'; return; }
+    const nv = list.filter(p => p.kind === 'video').length;
+    $('#albCount').textContent = `共 ${list.length} 個：照片 ${list.length - nv}、影片 ${nv}`;
+    const groups = [];
+    list.forEach((p, i) => { const d = kst(p.at || 0).toISOString().slice(0, 10); let g = groups[groups.length - 1]; if (!g || g.d !== d) groups.push(g = { d, items:[] }); g.items.push([p, i]); });
+    $('#albList').innerHTML = groups.map(g => `<h3 class="galh">${md(g.d)}（${WDS[new Date(g.d + 'T00:00:00Z').getUTCDay()]}）上傳</h3>
+      <ul class="gal">${g.items.map(([p, i]) => `<li><button type="button" data-pic="${i}" aria-label="${p.kind === 'video' ? '影片' : '照片'}，${esc(p.who || '')} ${hm(p.at || 0)} 上傳，點開看">
+        <img src="${thumb(p.id, 400)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+        ${p.kind === 'video' ? '<span class="vid">▶ 影片</span>' : ''}<span class="who2">${esc(p.who || '')}</span></button></li>`).join('')}</ul>`).join('');
+  };
+  document.addEventListener('error', e => {
+    const t = e.target;
+    if (t && t.tagName === 'IMG' && t.closest('.gal')) {
+      const s = document.createElement('span'); s.className = 'ph';
+      s.textContent = t.closest('button').querySelector('.vid') ? '影片處理中，等一下再看' : '暫時看不到縮圖';
+      t.replaceWith(s);
+    }
+  }, true);
+
+  /* 看大圖、播影片 */
+  const dlg = $('#albView');
+  function open(i){
+    const p = list[i]; if (!p) return; idx = i;
+    const stage = $('#albStage');
+    stage.innerHTML = p.kind === 'video'
+      ? `<iframe src="https://drive.google.com/file/d/${encodeURIComponent(p.id)}/preview" title="${esc(p.who || '')} 上傳的影片" allow="autoplay; fullscreen" allowfullscreen></iframe>`
+      : `<img src="${thumb(p.id, 2000)}" alt="${esc(p.who || '')} 上傳的照片" referrerpolicy="no-referrer">`;
+    const d = kst(p.at || 0).toISOString().slice(0, 10);
+    $('#albCap').textContent = `${p.who || ''}・${md(d)} ${hm(p.at || 0)} 上傳（第 ${i + 1}／${list.length} 個）`;
+    $('#albOpen').href = `https://drive.google.com/file/d/${encodeURIComponent(p.id)}/view`;
+    $('#albDel').hidden = !(p.who && p.who === S.me);
+    $('#albPrev').disabled = i <= 0; $('#albNext').disabled = i >= list.length - 1;
+    if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
+  }
+  function back(){
+    $('#albStage').innerHTML = '';
+    const b = document.querySelector(`[data-pic="${idx}"]`) || opener; if (b && b.isConnected) b.focus();
+  }
+  function close(){
+    if (dlg.open) { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); }
+    back();
+  }
+  dlg.addEventListener('close', back);
+  $('#albList').addEventListener('click', e => { const b = e.target.closest('[data-pic]'); if (b) { opener = b; open(+b.dataset.pic); } });
+  $('#albPrev').addEventListener('click', () => open(idx - 1));
+  $('#albNext').addEventListener('click', () => open(idx + 1));
+  $('#albClose').addEventListener('click', close);
+
+  async function call(body){
+    const code = AUTH.code(); if (!code) { AUTH.kick(); throw new Error('請重新輸入通行碼'); }
+    const res = await fetch(CONFIG.gasUrl, { method:'POST', body: JSON.stringify(Object.assign({ code }, body)) });
+    const j = await res.json();
+    if (!j.ok && j.error === 'auth') { AUTH.kick(); throw new Error('通行碼失效，請重新輸入'); }
+    return j;
+  }
+
+  $('#albDel').addEventListener('click', async () => {
+    const p = list[idx]; if (!p) return;
+    if (!confirm('確定要刪除嗎？刪了大家都看不到。')) return;
+    $('#albDel').disabled = true;
+    try {
+      const j = await call({ action:'picDel', id:p.id });
+      if (!j.ok) { alert(ERR[j.error] || '刪除失敗，請稍後再試'); if (j.error !== 'pic_none') return; }
+      S.store[p.k] = j.ok ? j.r : Object.assign({}, S.store[p.k], { v:Object.assign({}, p, { deleted:true }) });
+      save(); opener = null; idx = -1; close(); renderAlbum(); toast('已刪除');
+      const first = document.querySelector('[data-pic]') || $('#albBtn'); first.focus();
+    } catch(e) { alert('連不上網路，請稍後再試'); }
+    finally { $('#albDel').disabled = false; }
+  });
+
+  /* 上傳：照片在手機先縮小（也會拿掉拍攝地點），影片原檔分段傳 */
+  function shrink(file){
+    return new Promise((ok, no) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        try {
+          const sc = Math.min(1, 2560 / Math.max(img.naturalWidth, img.naturalHeight));
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob(b => { URL.revokeObjectURL(url); b ? ok(b) : no(new Error('blob')); }, 'image/jpeg', 0.85);
+        } catch(e) { URL.revokeObjectURL(url); no(e); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); no(new Error('decode')); };
+      img.src = url;
+    });
+  }
+  const b64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = no; r.readAsDataURL(blob); });
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  async function upOne(file, prog){
+    let mime = (file.type || EXT[(file.name.split('.').pop() || '').toLowerCase()] || '').toLowerCase();
+    if (mime === 'image/jpg') mime = 'image/jpeg';
+    let blob = file;
+    if (mime.startsWith('image/') && mime !== 'image/gif') {
+      try { blob = await shrink(file); mime = 'image/jpeg'; } catch(e) {}
+    }
+    if (!/^(image|video)\//.test(mime)) throw new Error(ERR.up_type);
+    if (blob.size > (mime.startsWith('video/') ? 500 : 25) * 1024 * 1024) throw new Error(ERR.up_size);
+    const st = await call({ action:'upStart', mime, size:blob.size });
+    if (!st.ok) throw new Error(ERR[st.error] || '上傳失敗');
+    let off = 0;
+    while (true) {
+      const data = await b64(blob.slice(off, Math.min(off + st.chunk, blob.size)));
+      let j = null;
+      for (let t = 0; ; t++) {
+        try { j = await call({ action:'upPart', token:st.token, off, data }); break; }
+        catch(e) { if (t >= 2 || /通行碼/.test(e.message)) throw new Error(/通行碼/.test(e.message) ? e.message : '網路斷了，請重傳這個檔案'); await wait(2000 * (t + 1)); }
+      }
+      if (!j.ok) { if (j.error === 'up_off' && j.off >= 0 && j.off < blob.size) { off = j.off; continue; } throw new Error(ERR[j.error] || '上傳失敗'); }
+      if (j.done) { if (j.k && j.r) { S.store[j.k] = j.r; save(); } prog(100); return; }
+      off = j.off; prog(Math.round(off / blob.size * 100));
+    }
+  }
+
+  $('#albBtn').addEventListener('click', () => {
+    if (PREVIEW) { say('預覽模式不能上傳，正式網站才能用。', true); return; }
+    if (!navigator.onLine) { say('現在沒有網路，連上網路再傳。', true); return; }
+    $('#albIn').click();
+  });
+  $('#albIn').addEventListener('change', async () => {
+    const files = [...($('#albIn').files || [])]; $('#albIn').value = '';
+    if (!files.length || busy) return;
+    busy = true; $('#albBtn').disabled = true; $('#albProg').hidden = false;
+    let wl = null; try { if (navigator.wakeLock) wl = await navigator.wakeLock.request('screen'); } catch(e) {}
+    let ok = 0; const fails = [];
+    const bar = pct => { const p = Math.round((ok + fails.length + pct / 100) / files.length * 100); $('#albFill').style.width = p + '%'; $('#albBar').setAttribute('aria-valuenow', p); };
+    for (let i = 0; i < files.length; i++) {
+      say(`正在傳第 ${i + 1}／${files.length} 個，傳完前請不要關掉這一頁…`); bar(0);
+      try { await upOne(files[i], pct => { bar(pct); say(`正在傳第 ${i + 1}／${files.length} 個（${pct}%），傳完前請不要關掉這一頁…`); }); ok++; renderAlbum(); }
+      catch(e) { fails.push(`${files[i].name}（${e.message}）`); }
+    }
+    try { if (wl) wl.release(); } catch(e) {}
+    busy = false; $('#albBtn').disabled = false; $('#albProg').hidden = true;
+    say(fails.length ? `傳好 ${ok} 個，${fails.length} 個沒傳成功：${fails.join('；')}` : `傳好了，共 ${ok} 個。`, !!fails.length);
+  });
+  renderAlbum();
+})();
+
 /* ---------- 住宿速查 ---------- */
 $('#hotelCards').innerHTML = Object.values(T.hotels).map(h => `
   <article class="card hotel">
@@ -1116,7 +1326,7 @@ async function loadWx(){
 }
 
 /* ---------- 啟動 ---------- */
-function refresh(){ renderChecklist(); renderTotals(); if (!$('#days').hidden) renderDay(false); else renderExp(); if (!$('#split').hidden) renderSplit(); countdown(); }
+function refresh(){ renderChecklist(); renderTotals(); if (!$('#days').hidden) renderDay(false); else renderExp(); if (!$('#split').hidden) renderSplit(); if (!$('#album').hidden && window.renderAlbum) renderAlbum(); countdown(); }
 show(location.hash.slice(1) || 'overview');
 refresh(); setStatus(); countdown();
 setInterval(countdown, 30000);
