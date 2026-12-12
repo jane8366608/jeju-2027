@@ -16,9 +16,10 @@
    - gasUrl：GAS 網頁應用程式網址
    ===================================================================== */
 const CONFIG = {
-  version: 'v2.7',
+  version: 'v2.8',
   gasUrl: '',       // ← 貼 GAS 網頁應用程式網址
   changelog: [
+    ['v2.8', '2026/12/12', '行前清單：原本的項目不能移除，自己新增的項目只有自己看得到移除鍵'],
     ['v2.7', '2026/12/12', '租車卡加上門市地址、電話、營業時間和地圖按鈕；Day 1 取車、Day 5 還車寫上接駁車怎麼搭'],
     ['v2.6', '2026/12/12', '新增分帳：每筆記誰付、誰分攤（平均、金額或比例），可設定誰的帳算給誰，「分帳結算」頁算出誰要轉給誰；拍收據的項目在手機顯示中文，試算表另記韓文'],
     ['v2.5', '2026/12/12', '每日花費可以拍收據自動填項目和金額（韓文會翻成中文，要先確認再記帳）；住宿速查顯示門鎖密碼；熟成到咸德店加上排隊方法'],
@@ -1008,7 +1009,7 @@ function ckItems(){
   const base = T.checklist.map(c => Object.assign({}, c, get('todo:' + c.id, {}), { t:0 }));
   const ids = new Set(T.checklist.map(c => c.id));
   const custom = Object.entries(S.store).filter(([k, r]) => k.startsWith('todo:') && !ids.has(k.slice(5)) && r.v && r.v.text)
-    .map(([k, r]) => Object.assign({ id:k.slice(5), t:r.v.at || r.t }, r.v)).sort((a, b) => a.t - b.t);
+    .map(([k, r]) => Object.assign({ id:k.slice(5), t:r.v.at || r.t, mine:(r.v.who || r.by || '') === (S.me || '') }, r.v)).sort((a, b) => a.t - b.t);
   return base.concat(custom).filter(c => !c.deleted);
 }
 $('#ckGroups').innerHTML = CATS.map(([cat, name]) => `
@@ -1026,7 +1027,7 @@ function renderChecklist(){
     $('#ckl-' + cat).innerHTML = items.map(c => {
       const on = !!get('chk:' + c.id, false);
       return `<li><label class="chk"><input type="checkbox" data-ck="${esc(c.id)}" ${on ? 'checked' : ''}><span>${esc(c.text)}</span></label>
-        <button type="button" class="iconbtn" data-delck="${esc(c.id)}" aria-label="移除 ${esc(c.text)}">${ico('trash')}</button></li>`;
+        ${c.mine ? `<button type="button" class="iconbtn" data-delck="${esc(c.id)}" aria-label="移除 ${esc(c.text)}">${ico('trash')}</button>` : ''}</li>`;
     }).join('') || '<li class="muted">沒有項目</li>';
   });
   const p = tot ? Math.round(dn / tot * 100) : 0;
@@ -1037,13 +1038,14 @@ $('#ckGroups').addEventListener('change', e => { const c = e.target.closest('[da
 $('#ckGroups').addEventListener('click', e => {
   const b = e.target.closest('[data-delck]'); if (!b) return;
   const id = b.dataset.delck, it = ckItems().find(c => c.id === id), k = 'todo:' + id, prev = get(k, {});
+  if (!it || !it.mine) return;
   put(k, Object.assign({}, prev, { deleted:true })); renderChecklist();
   toast(`已移除「${it ? it.text : ''}」`, () => { put(k, Object.assign({}, prev, { deleted:false })); renderChecklist(); });
 });
 $('#ckGroups').addEventListener('submit', e => {
   const f = e.target.closest('[data-addcat]'); if (!f) return; e.preventDefault();
   const inp = f.querySelector('input'), text = inp.value.trim(); if (!text) { inp.focus(); return; }
-  put('todo:u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), { text, cat:f.dataset.addcat, at:Date.now() });
+  put('todo:u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), { text, cat:f.dataset.addcat, at:Date.now(), who:S.me || '' });
   inp.value = ''; inp.focus(); renderChecklist();
 });
 
