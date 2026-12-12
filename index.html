@@ -16,9 +16,10 @@
    - gasUrl：GAS 網頁應用程式網址
    ===================================================================== */
 const CONFIG = {
-  version: 'v2.4',
+  version: 'v2.5',
   gasUrl: '',       // ← 貼 GAS 網頁應用程式網址
   changelog: [
+    ['v2.5', '2026/12/12', '每日花費可以拍收據自動填項目和金額（韓文會翻成中文，要先確認再記帳）；住宿速查顯示門鎖密碼；熟成到咸德店加上排隊方法'],
     ['v2.4', '2026/12/12', '修正行程卡時間和標題擠在一起的問題'],
     ['v2.3', '2026/12/12', '景點和住宿加上照片：景點用維基共享資源的照片，下方寫拍攝者和授權；住宿用 Booking.com 訂房頁照片；沒網路時照片會自動藏起來'],
     ['v2.2', '2026/12/12', '航班卡的出發、抵達機場改成一行顯示'],
@@ -212,6 +213,12 @@ input[type=text],input[type=number],input[type=search]{width:100%;min-height:48p
 @media(min-width:760px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* 住宿 */
+.ocr{margin:10px 0 4px;padding:12px;border:1.5px dashed #9AAABF;border-radius:14px;background:#F6F8FB}
+.ocr .btn{width:100%}
+.ocr details{margin-top:8px}
+.ocr summary{cursor:pointer;font-weight:700;color:var(--navy);min-height:44px;display:flex;align-items:center}
+.rcpt-zh{white-space:pre-wrap;font-size:16px;line-height:1.6;padding:8px 10px;background:#fff;border-radius:10px;max-height:320px;overflow:auto}
+.door{font-size:1.35rem;font-weight:900;letter-spacing:2px;color:var(--navy)}
 .photo{margin:0 0 10px}
 .photo img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#E5EAF0}
 .photo figcaption{font-size:15px;color:var(--muted);padding:4px 2px 0}
@@ -269,6 +276,7 @@ section[hidden]{display:none}
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" fill="currentColor"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2Z" fill="currentColor"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6v12ZM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4Z" fill="currentColor"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M9 4h6l1.5 2H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3.5L9 4Zm3 4.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Zm0 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Z" fill="currentColor"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z" fill="currentColor"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6 1.4-1.4Z" fill="currentColor"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 4 4 12l1.4 1.4 5.6-5.6V20h2V7.8l5.6 5.6L20 12l-8-8Z" fill="currentColor"/></symbol>
@@ -413,6 +421,13 @@ section[hidden]{display:none}
 
       <div class="card" style="margin-top:20px">
         <h3 id="expTitle">今日花費</h3>
+        <div class="ocr">
+          <input type="file" id="rcptIn" accept="image/*" capture="environment" hidden aria-hidden="true" tabindex="-1">
+          <button type="button" class="btn" id="rcptBtn"><svg class="ico" aria-hidden="true"><use href="#i-cam"/></svg>拍收據自動填</button>
+          <p class="small muted" style="margin:6px 0 0">拍整張收據，會幫你填好項目和韓元，確認沒錯再按「記一筆」。要有網路。</p>
+          <p class="small" id="rcptMsg" role="status" aria-live="polite" style="margin:6px 0 0"></p>
+          <details id="rcptMore" hidden><summary>看收據內容（中文翻譯）</summary><div id="rcptZh" class="rcpt-zh"></div><p class="small muted" style="margin:6px 0 0">機器翻譯，僅供參考。</p></details>
+        </div>
         <form id="expForm" class="form" style="margin-top:10px" novalidate>
           <label class="f" for="expName">項目<input type="text" id="expName" maxlength="30" placeholder="例如：海膽蓋飯" required></label>
           <label class="f" for="expKrw">韓元<input type="number" id="expKrw" inputmode="numeric" min="0" step="100" placeholder="0" required></label>
@@ -781,6 +796,60 @@ $('#expList').addEventListener('click', e => {
   toast(`已刪除「${prev.name}」`, () => { put(k, Object.assign({}, prev, { deleted:false })); renderExp(); renderTotals(); });
 });
 
+/* ---------- 拍收據自動填 ---------- */
+(function(){
+  const btn = $('#rcptBtn'), inp = $('#rcptIn'), msg = $('#rcptMsg'), more = $('#rcptMore');
+  const say = (t, bad) => { msg.textContent = t; msg.style.color = bad ? 'var(--redt)' : ''; };
+  const ERR = {
+    ocr_setup:'辨識功能還沒開好（GAS 要加入 Drive API），請先自己填。',
+    ocr_limit:'今天辨識的次數到上限了，請自己填。',
+    ocr_fail:'這張照片讀不出字，請拍清楚一點再試，或自己填。',
+    bad_image:'照片格式不對，請重拍一次。',
+    bad_request:'辨識功能還沒更新到最新版，請先自己填。',
+    locked:'有人一直輸錯通行碼，暫停 30 分鐘，請先自己填。'
+  };
+  async function shrink(file){
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+      const sc = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+    } finally { URL.revokeObjectURL(url); }
+  }
+  btn.addEventListener('click', () => {
+    if (PREVIEW) { say('預覽模式不能辨識，正式網站才能用。', true); return; }
+    if (!navigator.onLine) { say('現在沒有網路，請連上網路再拍，或自己填。', true); return; }
+    inp.click();
+  });
+  inp.addEventListener('change', async () => {
+    const f = inp.files && inp.files[0]; inp.value = '';
+    if (!f) return;
+    const code = AUTH.code(); if (!code) { AUTH.kick(); return; }
+    btn.disabled = true; more.hidden = true; say('辨識中，大約 5～15 秒，請稍等…');
+    try {
+      const image = await shrink(f);
+      const res = await fetch(CONFIG.gasUrl, { method:'POST', body: JSON.stringify({ action:'ocr', code, image }) });
+      const j = await res.json();
+      if (!j.ok) { if (j.error === 'auth') { AUTH.kick(); return; } say(ERR[j.error] || '辨識失敗，請自己填。', true); return; }
+      const name = String(j.storeZh || j.store || '').trim().slice(0, 30);
+      if (name) $('#expName').value = name;
+      if (j.total > 0) $('#expKrw').value = j.total;
+      if (j.zh || j.text) { $('#rcptZh').textContent = j.zh || j.text; more.hidden = false; }
+      const shop = name ? `「${name}」` : '店名';
+      if (!(j.total > 0)) { say(`找不到總金額，請看收據自己填韓元${name ? `（店名已填${shop}）` : ''}。`, true); $('#expKrw').focus(); }
+      else if (j.guess) { say(`總金額看不太清楚，猜是 ₩${fmt(j.total)}，請一定要對照收據，沒錯再按「記一筆」。`, true); $('#expKrw').focus(); }
+      else { say(`已填好${name ? shop : ''} ₩${fmt(j.total)}，請對照收據，沒錯再按「記一筆」。`); $('#expKrw').focus(); }
+      if (!name) $('#expName').focus();
+    } catch(e) {
+      say('辨識失敗：連不上或照片讀不出來，請自己填。', true);
+    } finally { btn.disabled = false; }
+  });
+  $('#expForm').addEventListener('submit', () => { if (!$('#expMsg').textContent) { say(''); more.hidden = true; } });
+})();
+
 /* ---------- 行前清單 ---------- */
 const CATS = [['todo', '行前待辦'], ['pack', '行李準備']];
 function ckItems(){
@@ -838,6 +907,7 @@ $('#hotelCards').innerHTML = Object.values(T.hotels).map(h => `
       <dt>停車</dt><dd>${esc(h.park)}</dd>
       <dt>步行</dt><dd>${esc(h.walk)}</dd>
       <dt>入住</dt><dd>${esc(h.inT)}</dd>
+      ${h.door ? `<dt>門鎖密碼</dt><dd class="door">${esc(h.door)}</dd>` : h.doorLock ? `<dt>門鎖密碼</dt><dd class="muted">還沒填，入住前會補上</dd>` : ''}
       <dt>退房</dt><dd>${esc(h.outT)}</dd>
       <dt>訂房編號</dt><dd>${esc(h.conf)}</dd>
       ${h.tel ? `<dt>電話</dt><dd><a class="tel" href="tel:${esc(h.tel.replace(/[^+\d]/g, ''))}">${esc(h.tel)}</a></dd>` : ''}
