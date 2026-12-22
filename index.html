@@ -16,9 +16,10 @@
    - gasUrl：GAS 網頁應用程式網址
    ===================================================================== */
 const CONFIG = {
-  version: 'v2.9.1',
+  version: 'v2.10',
   gasUrl: 'https://script.google.com/macros/s/AKfycbynQ4-GtFRoLaPDvYnfpf8mah-oXI0EC8WxRykMD6uRJQXZsjy43fS6wmhnb49PAa1l/exec',       // ← 貼 GAS 網頁應用程式網址
   changelog: [
+    ['v2.10', '2026/12/23', '行前清單新增「入境卡填寫小抄」：班機號碼、第一晚地址自動帶入，附電子入境卡連結，英文地址可一鍵複製；行前清單加入入境、駕駛、行李規定；第 4 晚確認碼、住宿金額更新'],
     ['v2.9.1', '2026/12/12', '接上學校帳號的後端，網站開始可以登入使用'],
     ['v2.9', '2026/12/12', '新增相簿：大家可以一次傳好幾張照片或影片，網站上就能看、能播；照片會先縮小並拿掉拍攝地點；只能刪自己傳的'],
     ['v2.8', '2026/12/12', '行前清單：原本的項目不能移除，自己新增的項目只有自己看得到移除鍵'],
@@ -58,6 +59,14 @@ h3{font-size:1.2rem}
 .card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:16px 18px;margin:0 0 14px}
 .muted{color:var(--muted)}
 .small{font-size:16px}
+.arr .open{background:var(--yellow-soft,#fff6d6);border-radius:12px;padding:10px 14px;margin:10px 0;font-size:18px}
+.arr dl{margin:6px 0 0}
+.arr dt{font-weight:700;color:var(--navy);margin-top:10px}
+.arr dd{margin:2px 0 0;overflow-wrap:anywhere}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.arr .en{display:block;font-weight:700}
+.arr ul{margin:8px 0 0;padding-left:1.3em}
+.arr li{margin:4px 0}
 .badge{display:inline-block;font-size:15px;font-weight:700;line-height:1.4;padding:2px 10px;border-radius:999px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);vertical-align:2px;white-space:nowrap}
 .b-must{background:var(--redt);border-color:var(--redt);color:#fff}
 .b-sample{background:var(--yellow);border-color:var(--yellow);color:#3a2a00}
@@ -491,6 +500,7 @@ section[hidden]{display:none}
         <div class="row" style="justify-content:space-between"><b>整體準備進度</b><span id="ckAll" class="muted"></span></div>
         <div class="prog" role="progressbar" aria-labelledby="h-ck" id="ckBar" aria-valuemin="0" aria-valuemax="100"><i id="ckFill"></i></div>
       </div>
+      <section class="card arr" id="arrCard" aria-labelledby="h-arr" hidden></section>
       <div class="grid2" id="ckGroups"></div>
       <div class="back"><button type="button" class="btn pri js-top"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg>回主選單</button></div>
     </section>
@@ -1045,6 +1055,46 @@ $('#expList').addEventListener('click', e => {
     } finally { btn.disabled = false; }
   });
   $('#expForm').addEventListener('submit', () => { if (!$('#expMsg').textContent) { say(''); more.hidden = true; } });
+})();
+
+/* ---------- 入境卡填寫小抄 ---------- */
+(function(){
+  const A = T.arrival, box = $('#arrCard'); if (!A || !box) return;
+  const fl = k => (T.flights || []).find(f => f.key === k) || {};
+  const go = fl('go'), back = fl('back'), h = (T.hotels || {})[A.hotel] || {};
+  const url = A.url || 'https://www.e-arrivalcard.go.kr';
+  const rows = [
+    ['國籍 Nationality', 'TAIWAN（電子版選 Taiwan）'],
+    ['入境目的 Purpose of Visit', '勾 Tour（觀光）'],
+    ['去程航班 Flight No.', go.no ? `${go.no}（${go.date || ''}）` : '待補'],
+    ['回程航班（電子版要填）', back.no ? `${back.no}（${back.date || ''}）` : '待補'],
+    ['電話 Telephone No.', h.tel || A.tel || '房東電話，或在韓國可接通的手機']
+  ].map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
+  box.innerHTML = `<h3 id="h-arr">入境卡填寫小抄</h3>
+    <p class="open"><b>${esc(A.open || '入境前 3 天內')}</b> 線上填寫電子入境卡<br>
+      <a href="${esc(url)}" target="_blank" rel="noopener">開啟韓國電子入境卡官網<span class="sr-only">（另開新視窗）</span></a></p>
+    <h4 style="margin:12px 0 4px">7 個人都一樣</h4>
+    <dl>${rows}
+      <dt>在韓住址 Address in Korea（填第一晚）</dt>
+      <dd>${esc(h.name || '')}<span class="en" id="arrEn">${esc(A.addrEn || '')}</span><span lang="ko">${esc(h.addr || '')}</span></dd>
+    </dl>
+    ${A.addrEn ? `<div class="row" style="margin-top:8px"><button type="button" class="btn" id="arrCopy">複製英文地址</button><span class="small" id="arrMsg" role="status" aria-live="polite"></span></div>` : ''}
+    <h4 style="margin:16px 0 4px">每個人自己填（看護照）</h4>
+    <ul>
+      <li>英文姓、英文名（照護照拼法）、性別、出生日期</li>
+      <li>職業 Occupation：Teacher（老師）、Retired（退休）、Housewife（家管）、Office Worker（上班族）、Self-employed（自營業）、Farmer（務農）</li>
+      <li>電子版另填：護照號碼和效期、Email（收確認信）</li>
+      <li>紙本卡另簽名：和護照簽名一樣，中、英文都可以</li>
+    </ul>
+    <p class="small muted" style="margin:8px 0 0">網站不會收集護照號碼等個人資料，填表時直接看護照。</p>
+    ${(A.notes || []).length ? `<ul>${A.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`;
+  box.hidden = false;
+  const cb = $('#arrCopy');
+  if (cb) cb.addEventListener('click', async () => {
+    const msg = $('#arrMsg');
+    try { await navigator.clipboard.writeText(A.addrEn); msg.textContent = '已複製'; }
+    catch(e) { msg.textContent = '沒辦法自動複製，請長按地址選取'; }
+  });
 })();
 
 /* ---------- 行前清單 ---------- */
