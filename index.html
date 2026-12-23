@@ -16,9 +16,10 @@
    - gasUrl：GAS 網頁應用程式網址
    ===================================================================== */
 const CONFIG = {
-  version: 'v2.11',
+  version: 'v2.12',
   gasUrl: 'https://script.google.com/macros/s/AKfycbynQ4-GtFRoLaPDvYnfpf8mah-oXI0EC8WxRykMD6uRJQXZsjy43fS6wmhnb49PAa1l/exec',       // ← 貼 GAS 網頁應用程式網址
   changelog: [
+    ['v2.12', '2026/12/23', '行前清單新增「每個人的網卡」，分開列出每個人用哪一種網卡'],
     ['v2.11', '2026/12/23', '行前清單加入網卡分配和插卡測試；旅費總覽加入網卡費用'],
     ['v2.10', '2026/12/23', '行前清單新增「入境卡填寫小抄」：班機號碼、第一晚地址自動帶入，附電子入境卡連結，英文地址可一鍵複製；行前清單加入入境、駕駛、行李規定；第 4 晚確認碼、住宿金額更新'],
     ['v2.9.1', '2026/12/12', '接上學校帳號的後端，網站開始可以登入使用'],
@@ -502,6 +503,7 @@ section[hidden]{display:none}
         <div class="prog" role="progressbar" aria-labelledby="h-ck" id="ckBar" aria-valuemin="0" aria-valuemax="100"><i id="ckFill"></i></div>
       </div>
       <section class="card arr" id="arrCard" aria-labelledby="h-arr" hidden></section>
+      <section class="card arr" id="simCard" aria-labelledby="h-sim" hidden></section>
       <div class="grid2" id="ckGroups"></div>
       <div class="back"><button type="button" class="btn pri js-top"><svg class="ico" aria-hidden="true"><use href="#i-up"/></svg>回主選單</button></div>
     </section>
@@ -1096,6 +1098,15 @@ $('#expList').addEventListener('click', e => {
     try { await navigator.clipboard.writeText(A.addrEn); msg.textContent = '已複製'; }
     catch(e) { msg.textContent = '沒辦法自動複製，請長按地址選取'; }
   });
+})();
+
+/* ---------- 每個人的網卡 ---------- */
+(function(){
+  const L = T.sims, box = $('#simCard'); if (!L || !L.length || !box) return;
+  box.innerHTML = `<h3 id="h-sim">每個人的網卡</h3>
+    <dl>${L.map(([who, kind]) => `<dt>${esc(who)}</dt><dd>${esc(kind)}</dd>`).join('')}</dl>
+    <p class="small muted" style="margin:10px 0 0">卡號和 PUK 碼在瑀婕那裡。出發前先插卡測試；台灣的 SIM 卡用夾鏈袋裝好、寫名字。</p>`;
+  box.hidden = false;
 })();
 
 /* ---------- 行前清單 ---------- */
