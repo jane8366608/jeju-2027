@@ -1109,10 +1109,10 @@ $('#expList').addEventListener('click', e => {
     <p class="small muted" style="margin:10px 0 0">台灣的 SIM 卡用夾鏈袋裝好、寫名字。</p>
     ${(T.simGuides || []).map(g => `<details style="margin-top:12px"><summary><b>${esc(g.title)}</b></summary>
       <p class="small muted" style="margin:6px 0 0">適用：${esc(g.cards)}</p>
-      <h4 style="margin:10px 0 4px">步驟</h4><ol style="margin:0;padding-left:1.4em">${g.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
-      <dl><dt>iPhone</dt><dd>${esc(g.iphone)}</dd><dt>Android</dt><dd>${esc(g.android)}</dd></dl>
-      <h4 style="margin:10px 0 4px">不能用怎麼辦</h4><ul>${g.trouble.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-      <p style="margin:8px 0 0">${esc(g.support)}</p></details>`).join('')}`;
+      ${(g.steps || []).length ? `<h4 style="margin:10px 0 4px">步驟</h4><ol style="margin:0;padding-left:1.4em">${g.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
+      ${g.iphone || g.android ? `<dl>${g.iphone ? `<dt>iPhone</dt><dd>${esc(g.iphone)}</dd>` : ''}${g.android ? `<dt>Android</dt><dd>${esc(g.android)}</dd>` : ''}</dl>` : ''}
+      ${(g.trouble || []).length ? `<h4 style="margin:10px 0 4px">不能用怎麼辦</h4><ul>${g.trouble.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${g.support ? `<p style="margin:8px 0 0">${esc(g.support)}</p>` : ''}</details>`).join('')}`;
   box.hidden = false;
 })();
 
