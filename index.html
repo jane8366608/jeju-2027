@@ -16,9 +16,10 @@
    - gasUrl：GAS 網頁應用程式網址
    ===================================================================== */
 const CONFIG = {
-  version: 'v2.13',
+  version: 'v2.14',
   gasUrl: 'https://script.google.com/macros/s/AKfycbynQ4-GtFRoLaPDvYnfpf8mah-oXI0EC8WxRykMD6uRJQXZsjy43fS6wmhnb49PAa1l/exec',       // ← 貼 GAS 網頁應用程式網址
   changelog: [
+    ['v2.14', '2026/12/24', '相簿新增「原圖到 NAS」：原圖、原影片不縮小，直接傳到瑀婕的 NAS；修正上傳卡片下方多出的空白'],
     ['v2.13', '2026/12/23', '每一頁改成左右滑動的卡片：上方有分頁標籤可直接點，下方有上一張、下一張按鈕和「第幾張」，網頁不再拉很長'],
     ['v2.12', '2026/12/23', '行前清單新增「每個人的網卡」，分開列出每個人的網卡種類和手機（Android／iPhone），附網卡使用說明'],
     ['v2.11', '2026/12/23', '行前清單加入網卡分配和插卡測試；旅費總覽加入網卡費用'],
@@ -146,6 +147,7 @@ nav.main button[aria-pressed=true]{background:var(--navy);color:#fff}
 .gate button[type=submit]{min-height:52px;padding:8px 22px;font-size:1.1rem}
 .gmsg{font-weight:700;min-height:1.5em}
 .gmsg.err{color:var(--redt)}
+#albMsg:empty,#albCount:empty{display:none}
 .preview-bar{background:var(--yellow);color:#1D2A3A;font-weight:700;text-align:center;padding:8px 12px;border-radius:12px;margin:12px 0}
 .who{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0;padding:0;list-style:none}
 .who button{min-height:48px;min-width:72px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);font-weight:700;font-size:17px;cursor:pointer}
@@ -1478,9 +1480,19 @@ async function loadWx(){
   // 分帳結算
   { const k = kids('#split').filter(e => e.matches('.card'));
     carousel($('#split'), [['怎麼轉帳', [k[0]]], ['每人金額', [k[1]]], ['帳算給誰', [k[2]]]]); }
-  // 相簿
-  { const k = kids('#album').filter(e => e.matches('.card'));
-    carousel($('#album'), [['上傳', [k[0]]], ['看相簿', [$('#albList')]]]); }
+  // 相簿：網站上傳／原圖到 NAS／看相簿
+  { const k = kids('#album').filter(e => e.matches('.card')), N = T.nasUpload;
+    let nas = null;
+    if (N && N.url && k[0]) {
+      nas = document.createElement('div'); nas.className = 'card';
+      nas.innerHTML = `<h3 style="margin:0 0 6px">原圖、原影片傳到 NAS</h3>
+        <p style="margin:0 0 6px">不縮小、不限大小，畫質最好。檔案很大，建議回住宿連 Wi-Fi 再傳。</p>
+        <ul style="margin:0 0 12px;padding-left:1.3em">${(N.notes || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+        <a class="btn pri" href="${esc(N.url)}" target="_blank" rel="noopener">${ico('cam')}開啟 NAS 上傳頁<span class="sr-only">（另開新視窗）</span></a>
+        ${N.until ? `<p class="small muted" style="margin:10px 0 0">上傳連結到 ${esc(N.until)} 前有效。</p>` : ''}`;
+      k[0].after(nas);
+    }
+    carousel($('#album'), [['上傳', [k[0]]], ['原圖到 NAS', [nas]], ['看相簿', [$('#albList')]]]); }
   // 住宿速查：每間住宿一張，後面依標題分組
   { const hs = kids('#hotelCards'), k = kids('#stay'), groups = [];
     k.slice(k.indexOf($('#hotelCards')) + 1).forEach(e => {
