@@ -16,9 +16,10 @@
    - gasUrl：GAS 網頁應用程式網址
    ===================================================================== */
 const CONFIG = {
-  version: 'v2.12',
+  version: 'v2.13',
   gasUrl: 'https://script.google.com/macros/s/AKfycbynQ4-GtFRoLaPDvYnfpf8mah-oXI0EC8WxRykMD6uRJQXZsjy43fS6wmhnb49PAa1l/exec',       // ← 貼 GAS 網頁應用程式網址
   changelog: [
+    ['v2.13', '2026/12/23', '每一頁改成左右滑動的卡片：上方有分頁標籤可直接點，下方有上一張、下一張按鈕和「第幾張」，網頁不再拉很長'],
     ['v2.12', '2026/12/23', '行前清單新增「每個人的網卡」，分開列出每個人的網卡種類和手機（Android／iPhone），附網卡使用說明'],
     ['v2.11', '2026/12/23', '行前清單加入網卡分配和插卡測試；旅費總覽加入網卡費用'],
     ['v2.10', '2026/12/23', '行前清單新增「入境卡填寫小抄」：班機號碼、第一晚地址自動帶入，附電子入境卡連結，英文地址可一鍵複製；行前清單加入入境、駕駛、行李規定；第 4 晚確認碼、住宿金額更新'],
@@ -66,6 +67,19 @@ h3{font-size:1.2rem}
 .arr summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--navy)}
 .arr dt{font-weight:700;color:var(--navy);margin-top:10px}
 .arr dd{margin:2px 0 0;overflow-wrap:anywhere}
+.cr{margin:0 0 6px}
+.cr-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin}
+.cr-tab{flex:0 0 auto;min-height:48px;padding:6px 16px;border:1.5px solid var(--navy);border-radius:999px;background:#fff;color:var(--navy);font:inherit;font-weight:700;font-size:17px;cursor:pointer;white-space:nowrap}
+.cr-tab[aria-selected="true"]{background:var(--navy);color:#fff}
+.cr-track{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;transition:height .2s ease}
+.cr-track::-webkit-scrollbar{display:none}
+.cr-slide{flex:0 0 100%;min-width:0;box-sizing:border-box;padding:2px;scroll-snap-align:start;scroll-snap-stop:always}
+.cr-slide > h2:first-child{margin-top:4px}
+.cr-nav{display:flex;align-items:center;gap:8px;margin:4px 0 16px}
+.cr-nav .btn{min-height:48px;flex:0 0 auto}
+.cr-nav .btn[disabled]{opacity:.4;cursor:default}
+.cr-pos{flex:1;text-align:center;font-size:16px;color:var(--muted)}
+@media (prefers-reduced-motion: reduce){.cr-track{transition:none}}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .arr .en{display:block;font-weight:700}
 .arr ul{margin:8px 0 0;padding-left:1.3em}
@@ -1147,15 +1161,15 @@ function renderChecklist(){
   $('#ckAll').textContent = `已完成 ${dn}／${tot} 項（${p}%）`;
   $('#ckFill').style.width = p + '%'; $('#ckBar').setAttribute('aria-valuenow', p); $('#ckBar').setAttribute('aria-valuetext', `${p}%`);
 }
-$('#ckGroups').addEventListener('change', e => { const c = e.target.closest('[data-ck]'); if (c) { put('chk:' + c.dataset.ck, c.checked); renderChecklist(); const n = document.querySelector(`[data-ck="${CSS.escape(c.dataset.ck)}"]`); if (n) n.focus(); } });
-$('#ckGroups').addEventListener('click', e => {
+$('#checklist').addEventListener('change', e => { const c = e.target.closest('[data-ck]'); if (c) { put('chk:' + c.dataset.ck, c.checked); renderChecklist(); const n = document.querySelector(`[data-ck="${CSS.escape(c.dataset.ck)}"]`); if (n) n.focus(); } });
+$('#checklist').addEventListener('click', e => {
   const b = e.target.closest('[data-delck]'); if (!b) return;
   const id = b.dataset.delck, it = ckItems().find(c => c.id === id), k = 'todo:' + id, prev = get(k, {});
   if (!it || !it.mine) return;
   put(k, Object.assign({}, prev, { deleted:true })); renderChecklist();
   toast(`已移除「${it ? it.text : ''}」`, () => { put(k, Object.assign({}, prev, { deleted:false })); renderChecklist(); });
 });
-$('#ckGroups').addEventListener('submit', e => {
+$('#checklist').addEventListener('submit', e => {
   const f = e.target.closest('[data-addcat]'); if (!f) return; e.preventDefault();
   const inp = f.querySelector('input'), text = inp.value.trim(); if (!text) { inp.focus(); return; }
   put('todo:u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), { text, cat:f.dataset.addcat, at:Date.now(), who:S.me || '' });
@@ -1394,6 +1408,89 @@ async function loadWx(){
     S.wx = { at:Date.now(), days }; save(); if (!$('#days').hidden) renderDay(false);
   } catch(e) {}
 }
+
+/* ---------- 左右卡片 ---------- */
+(function(){
+  let uid = 0;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lab = e => ((e && e.querySelector('h3,h2')) || {}).textContent || '';
+  function carousel(sec, slides){
+    slides = slides.map(([l, els]) => [l, els.filter(e => e && !e.hidden)]).filter(([, els]) => els.length);
+    if (!sec || slides.length < 2) return;
+    const id = 'cr' + (++uid), n = slides.length;
+    const wrap = document.createElement('div'); wrap.className = 'cr';
+    wrap.innerHTML = `<div class="cr-tabs" role="tablist" aria-label="${esc(lab(sec).trim())}的卡片"></div><div class="cr-track"></div>
+      <div class="cr-nav"><button type="button" class="btn cr-prev">${'‹'} 上一張</button><span class="cr-pos" aria-live="polite"></span><button type="button" class="btn cr-next">下一張 ${'›'}</button></div>`;
+    const tabs = wrap.querySelector('.cr-tabs'), track = wrap.querySelector('.cr-track'), pos = wrap.querySelector('.cr-pos');
+    const prev = wrap.querySelector('.cr-prev'), next = wrap.querySelector('.cr-next');
+    slides[0][1][0].before(wrap);
+    const panes = slides.map(([label, els], i) => {
+      const t = document.createElement('button');
+      t.type = 'button'; t.className = 'cr-tab'; t.id = `${id}-t${i}`; t.textContent = label;
+      t.setAttribute('role', 'tab'); t.setAttribute('aria-controls', `${id}-p${i}`); tabs.appendChild(t);
+      const p = document.createElement('div');
+      p.className = 'cr-slide'; p.id = `${id}-p${i}`; p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', t.id);
+      els.forEach(e => p.appendChild(e)); track.appendChild(p);
+      return p;
+    });
+    let cur = 0, timer = 0;
+    const fit = () => { if (track.clientWidth) track.style.height = panes[cur].offsetHeight + 'px'; };
+    function state(i){
+      cur = i;
+      [...tabs.children].forEach((t, j) => { t.setAttribute('aria-selected', j === i); t.tabIndex = j === i ? 0 : -1; });
+      panes.forEach((p, j) => { p.inert = j !== i; });
+      pos.textContent = `第 ${i + 1}／${n} 張：${slides[i][0]}`;
+      prev.disabled = i === 0; next.disabled = i === n - 1;
+      const t = tabs.children[i]; tabs.scrollTo({ left: t.offsetLeft - (tabs.clientWidth - t.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
+      fit();
+    }
+    function go(i, top){
+      i = Math.max(0, Math.min(n - 1, i)); state(i);
+      track.scrollTo({ left: i * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
+      if (top && wrap.getBoundingClientRect().top < 0) wrap.scrollIntoView({ block:'start', behavior: reduce ? 'auto' : 'smooth' });
+    }
+    track.addEventListener('scroll', () => { clearTimeout(timer); timer = setTimeout(() => {
+      const i = Math.round(track.scrollLeft / (track.clientWidth || 1)); if (i !== cur) state(i); }, 80); }, { passive:true });
+    tabs.addEventListener('click', e => { const t = e.target.closest('.cr-tab'); if (t) go([...tabs.children].indexOf(t), false); });
+    tabs.addEventListener('keydown', e => {
+      const k = { ArrowRight:1, ArrowLeft:-1 }[e.key]; if (k === undefined && e.key !== 'Home' && e.key !== 'End') return;
+      e.preventDefault(); const i = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : cur + k; go(i, false); tabs.children[cur].focus();
+    });
+    prev.addEventListener('click', () => go(cur - 1, true));
+    next.addEventListener('click', () => go(cur + 1, true));
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => { if (track.clientWidth) { track.scrollLeft = cur * track.clientWidth; fit(); } });
+      ro.observe(track); panes.forEach(p => ro.observe(p));
+    }
+    state(0);
+  }
+  const kids = s => [...($(s) ? $(s).children : [])];
+  // 總覽：倒數留在上面，其他左右滑
+  { const k = kids('#overview'), i = k.indexOf($('#passes'));
+    if (i > 1) carousel($('#overview'), [['航班', k.slice(i - 2, i + 1)]].concat(k.slice(i + 1).filter(e => e.matches('.card')).map(e => [lab(e).trim() || '更多', [e]]))); }
+  // 每日行程：選日期、晴雨切換留在上面
+  { const lg = $('#days .legend'), ex = $('#expForm') && $('#expForm').closest('.card');
+    if (lg) carousel($('#days'), [['行程', [lg, lg.nextElementSibling, $('#timeline')]], ['今日花費', [ex]]]); }
+  // 行前清單：進度留在上面
+  { const g = kids('#ckGroups');
+    carousel($('#checklist'), [['入境卡', [$('#arrCard')]], ['網卡', [$('#simCard')]], ['行前待辦', [g[0]]], ['行李準備', [g[1]]]]);
+    if ($('#ckGroups') && !$('#ckGroups').children.length) $('#ckGroups').hidden = true; }
+  // 分帳結算
+  { const k = kids('#split').filter(e => e.matches('.card'));
+    carousel($('#split'), [['怎麼轉帳', [k[0]]], ['每人金額', [k[1]]], ['帳算給誰', [k[2]]]]); }
+  // 相簿
+  { const k = kids('#album').filter(e => e.matches('.card'));
+    carousel($('#album'), [['上傳', [k[0]]], ['看相簿', [$('#albList')]]]); }
+  // 住宿速查：每間住宿一張，後面依標題分組
+  { const hs = kids('#hotelCards'), k = kids('#stay'), groups = [];
+    k.slice(k.indexOf($('#hotelCards')) + 1).forEach(e => {
+      if (e.matches('.back')) return;
+      if (e.matches('h2')) groups.push([e.textContent.trim().replace('伴手禮與退稅', '伴手禮').replace('旅遊資訊速查', '速查電話'), [e]]);
+      else if (groups.length) groups[groups.length - 1][1].push(e);
+    });
+    carousel($('#stay'), hs.map((h, i) => [`第 ${i + 1} 晚`, [h]]).concat(groups));
+    if ($('#hotelCards') && !$('#hotelCards').children.length) $('#hotelCards').hidden = true; }
+})();
 
 /* ---------- 啟動 ---------- */
 function refresh(){ renderChecklist(); renderTotals(); if (!$('#days').hidden) renderDay(false); else renderExp(); if (!$('#split').hidden) renderSplit(); if (!$('#album').hidden && window.renderAlbum) renderAlbum(); countdown(); }
