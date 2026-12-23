@@ -16,9 +16,10 @@
    - gasUrl：GAS 網頁應用程式網址
    ===================================================================== */
 const CONFIG = {
-  version: 'v2.14',
+  version: 'v2.15',
   gasUrl: 'https://script.google.com/macros/s/AKfycbynQ4-GtFRoLaPDvYnfpf8mah-oXI0EC8WxRykMD6uRJQXZsjy43fS6wmhnb49PAa1l/exec',       // ← 貼 GAS 網頁應用程式網址
   changelog: [
+    ['v2.15', '2026/12/24', '每日行程往下捲時，日期按鈕固定在畫面最上面，隨時可以切換日期'],
     ['v2.14', '2026/12/24', '相簿新增「原圖到 NAS」：原圖、原影片不縮小，直接傳到瑀婕的 NAS；修正上傳卡片下方多出的空白'],
     ['v2.13', '2026/12/23', '每一頁改成左右滑動的卡片：上方有分頁標籤可直接點，下方有上一張、下一張按鈕和「第幾張」，網頁不再拉很長'],
     ['v2.12', '2026/12/23', '行前清單新增「每個人的網卡」，分開列出每個人的網卡種類和手機（Android／iPhone），附網卡使用說明'],
@@ -172,7 +173,8 @@ nav.main button[aria-pressed=true]{background:var(--navy);color:#fff}
 .days button b{font-size:1.15rem}
 .days button span{font-size:15px}
 .days button[aria-pressed=true]{background:var(--navy);color:#fff}
-.sticky{position:sticky;top:0;z-index:6;margin:6px 0 12px;background:var(--bg);padding-top:6px}
+.sticky{margin:6px 0 12px}
+#dayBtns{position:sticky;top:0;z-index:7;background:var(--bg);padding-top:8px;box-shadow:0 6px 8px -8px rgba(0,0,0,.35)}
 .sum{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:#fff;border:1.5px solid var(--navy);border-radius:16px;padding:10px 14px;cursor:pointer;min-height:56px}
 .sum .txt{flex:1;display:flex;flex-wrap:wrap;gap:2px 14px;font-weight:700;color:var(--navy)}
 .sum .chev{transition:transform .2s}
